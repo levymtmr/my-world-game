@@ -4,6 +4,7 @@ const INK = Color("102635ed")
 const GOLD = Color("ffcc65")
 const MINT = Color("75f1cc")
 const NAMES = ["","Terra","Pedra","Tronco","Folhas","Âmbar"]
+var chat = preload("res://conversa.gd").new()
 var game
 var motion = Vector2.ZERO
 var mining = false
@@ -18,6 +19,7 @@ var menu_rects = []
 var slots = []
 
 func _ready():
+	add_child(chat)
 	add_child(updater)
 	updater.report.connect(func(t): status = t)
 	get_viewport().size_changed.connect(layout)
@@ -125,6 +127,10 @@ func _draw():
 			label_at(Vector2(x+26,s.y-102),"RT minerar    LT colocar    A pular    X comer",17)
 			label_at(Vector2(x+26,s.y-72),"LB / RB trocar bloco    Start pausar",17)
 		return
+	if chat.visible: return
+	if game.guide.nearby:
+		panel(chat.prompt,INK)
+		label_at(chat.prompt.get_center()+Vector2(0,8),"Falar com Lia   •   Y / F",22,MINT,true)
 	panel(Rect2(62,34,298,90),INK)
 	for i in 2:
 		var y = 57+i*40

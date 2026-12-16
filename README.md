@@ -29,3 +29,9 @@ Para Android use os templates oficiais 4.5.1, JDK 21, SDK Android 35 e build-too
 3. O GitHub Actions verifica o certificado e publica Vale.apk e version.json na release. Um push avulso sem pacote assinado não publica uma atualização.
 
 A versão inicial tem um mundo finito, uma partida local e controles padronizados. A instalação e o mapeamento precisam ser validados em hardware Android.
+
+## Lia e a mineração na versão 0.2.0
+
+Lia está perto do início da partida. Fale com ela por toque, Y ou F. O diálogo pausa a simulação. Use palavras digitadas ou respostas rápidas (direcional, A para escolher e B para fechar). Experimente `oi`, `nome`, `missão`, `âmbar`, `comida`, `entregar` e `tchau`. A troca consome um âmbar e rende três frutos uma única vez por mundo.
+
+O RT atua sobre um bloco por aperto. Mantenha pressionado até o golpe terminar, solte e pressione de novo para o bloco seguinte. O toque permite mineração contínua.

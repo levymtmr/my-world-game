@@ -1,5 +1,7 @@
-Primeira expedição ao Vale de Âmbar. Colete cinco blocos de âmbar, construa com o que encontrar e procure frutos vermelhos para recuperar energia.
+## Lia e a lanterna da trilha
 
-Baixe **Vale.apk** para a primeira instalação no Android ARM64. As próximas versões podem ser baixadas pelo botão **Atualizar** no menu do jogo. O Android pede confirmação para instalar.
+Encontre Lia perto do ponto inicial. Toque em **Falar com Lia**, pressione Y no controle ou F no teclado. Escolha uma palavra ou digite um comando como `oi`, `missão`, `âmbar`, `comida`, `entregar` ou `tchau`. No controle, use esquerda e direita, A para escolher e B para sair.
 
-Versão experimental. Testada no Godot em desktop com entradas simuladas. Falta validar no aparelho físico.
+A picareta agora recua, golpeia e volta ao repouso. Segure RT até quebrar um bloco e solte para rearmar o gatilho. Soltar antes cancela. O toque mantém a mineração contínua.
+
+O mundo da versão 0.1.0 é preservado. Use **Atualizar** no menu do jogo.

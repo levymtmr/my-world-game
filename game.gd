@@ -26,6 +26,11 @@ var held = false
 var message = ""
 var timer = 0.0
 var started = false
+var guide = preload("res://guia.gd").new()
+var trigger_down = false
+var rt_window = 0.0
+var mouse_mine = false
+var swing = 0.0
 var device = 0
 var sound = AudioStreamPlayer.new()
 
@@ -105,8 +110,12 @@ func _ready():
 			food = data.food
 			time = data.time
 			started = true
+			guide.quest = data.get("lia",0)
 	add_child(world)
 	world.generate()
+	guide.game = self
+	add_child(guide)
+	Input.joy_connection_changed.connect(controller_changed)
 	add_child(vista)
 	vista.environment = env
 	vista.position = Vector3(10,21,42)
@@ -119,26 +128,42 @@ func save():
 	if !started: return
 	var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
 	if f:
-		f.store_var({"changes":world.changes,"pos":player.position,"yaw":player.rotation.y,"pitch":cam.rotation.x,"bag":bag,"hp":hp,"food":food,"time":time})
+		f.store_var({"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":player.rotation.y,"pitch":cam.rotation.x,"bag":bag,"hp":hp,"food":food,"time":time})
 		f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))
 
+func controller_changed(id,connected):
+	if id==device or connected:
+		clear_actions()
+		trigger_down = false
+
+func clear_actions():
+	rt_window = 0
+	mouse_mine = false
+	jump = false
+	place = false
+	progress = 0
+	swing = 0
+	animate_pick(1,false)
+	hud.reset()
+
 func menu(open):
+	hud.chat.close()
 	playing = !open
 	if open: vista.make_current()
 	else: cam.make_current()
 	if open: save()
 	else: started = true
-	jump = false
-	place = false
-	progress = 0
-	hud.reset()
+	clear_actions()
 	pick.visible = playing
 	outline.hide()
 	if !OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func _notification(what):
+	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and hud.chat.visible:
+		hud.chat.close()
+		return
 	if is_node_ready() and what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_WM_CLOSE_REQUEST]:
 		menu(true)
 
@@ -173,7 +198,23 @@ func stick(axis):
 	return v.normalized()*clampf((v.length()-.18)/.82,0,1)
 
 func _input(e):
-	if e is InputEventJoypadButton or e is InputEventJoypadMotion: device = e.device
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+		if device!=e.device:
+			rt_window = 0
+			trigger_down = false
+			device = e.device
+	if e is InputEventJoypadMotion and e.axis==JOY_AXIS_TRIGGER_RIGHT:
+		# Some Android mappings rest at half scale. Require a fresh press.
+		if e.axis_value<=.55:
+			trigger_down = false
+			rt_window = 0
+		elif e.axis_value>=.7 and !trigger_down:
+			trigger_down = true
+			if playing and !hud.chat.visible: rt_window = 1.1
+		return
+	if hud.chat.visible:
+		hud.chat.handle(e)
+		return
 	if e is InputEventKey and e.echo: return
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
 		menu(playing)
@@ -181,7 +222,13 @@ func _input(e):
 	if !playing:
 		hud.menu_input(e)
 		return
+	if guide.nearby:
+		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
+			hud.chat.open()
+			return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag: hud.touch(e)
+	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and !OS.has_feature("mobile"):
+		mouse_mine = e.pressed
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: look(e.relative*.003)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==2: place = true
@@ -199,7 +246,7 @@ func _input(e):
 			JOY_BUTTON_RIGHT_SHOULDER: slot = slot%5+1
 
 func _physics_process(dt):
-	if !playing: return
+	if !playing or hud.chat.visible: return
 	time += dt
 	timer -= dt
 	autosave += dt
@@ -237,16 +284,31 @@ func _physics_process(dt):
 		hp = 100
 		food = 75
 		tell("Você voltou ao vale com seus itens")
-	var lt = Input.get_joy_axis(device,4)>.45
-	interact(dt,hud.mining or Input.is_mouse_button_pressed(1) or Input.get_joy_axis(device,5)>.45,place or (lt and !held))
+	guide.update_range()
+	var lt = Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>.6
+	interact(dt,hud.mining or mouse_mine or rt_window>0,place or (lt and !held))
+	rt_window = maxf(0,rt_window-dt)
 	held = lt
 	place = false
 
+func animate_pick(dt,active):
+	var strike = 0.0
+	var lift = 0.0
+	if active:
+		swing = fmod(swing+dt,.32)
+		lift = sin(PI*minf(1,swing/.1))
+		strike = smoothstep(.07,.17,swing)*(1-smoothstep(.17,.32,swing))
+	else:
+		swing = 0
+	var weight = 1.0 if active else 1-exp(-dt*26)
+	pick.position = pick.position.lerp(Vector3(.28,-.36,-.53)+Vector3(-.19,.095,-.23)*strike+Vector3(.03,.06,.045)*lift,weight)
+	pick.rotation = pick.rotation.lerp(Vector3(-.44+.38*lift-1.14*strike,-.47+.28*strike,-.35-.43*strike),weight)
+
 func interact(dt,mining,building):
-	pick.rotation.x = -.44-absf(sin(time*11))*.8 if mining else -.44
+	animate_pick(dt,mining)
 	var origin = cam.global_position
-	var hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin-cam.global_basis.z*5,1,[player.get_rid()]))
-	outline.visible = !hit.is_empty()
+	var hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin-cam.global_basis.z*5,3,[player.get_rid()]))
+	outline.visible = !hit.is_empty() and hit.collider!=guide.body
 	if !outline.visible:
 		progress = 0
 		return
@@ -259,16 +321,21 @@ func interact(dt,mining,building):
 	if building:
 		if !bag[slot]:
 			tell("Minere para obter blocos")
-		elif adjacent.x>=0 and adjacent.z>=0 and adjacent.x<48 and adjacent.z<48 and adjacent.y<32 and adjacent.y>0 and !world.blocks.has(adjacent) and !AABB(player.position-Vector3(.3,0,.3),Vector3(.6,1.8,.6)).intersects(AABB(Vector3(adjacent),Vector3.ONE)):
+		elif adjacent.x>=0 and adjacent.z>=0 and adjacent.x<48 and adjacent.z<48 and adjacent.y<32 and adjacent.y>0 and !guide_cell(adjacent) and !world.blocks.has(adjacent) and !AABB(player.position-Vector3(.3,0,.3),Vector3(.6,1.8,.6)).intersects(AABB(Vector3(adjacent),Vector3.ONE)):
 			world.edit(adjacent,slot)
 			bag[slot]-=1
 			chime(175)
-	elif mining and id and id!=7:
+	elif mining and id and id!=7 and !guide_cell(p):
 		progress += dt/[1,.35,.72,.55,.22,.9,.35,1,.18][id]
 		if progress>=1:
+			rt_window = 0
 			world.edit(p,0)
 			var item = 1 if id==6 else (6 if id==8 else id)
 			bag[item]+=1
 			chime(880 if id==5 else 260)
 			if id==5 and bag[5]==5: tell("Cinco âmbares! O vale é seu.")
 			progress = 0
+
+func guide_cell(p):
+	var feet = Vector3i(guide.position.floor())
+	return p==feet or p==feet+Vector3i.UP or p==feet+Vector3i.DOWN
