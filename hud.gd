@@ -277,6 +277,9 @@ func touch(e):
 		if e.position.distance_to(buttons[key])<65:
 			match key:
 				"Minerar":
+					if game.combat.stats.gear:
+						game.combat.requested=true
+						return
 					fingers[e.index] = "mine"
 					mining = true
 				"Pular": game.jump = true
@@ -312,6 +315,28 @@ func _draw():
 	if game.pack.active:
 		game.pack.draw(self)
 		return
+	var c=game.combat
+	if c.hurt>0:
+		draw_rect(Rect2(Vector2.ZERO,s),Color(1,.08,.04,c.hurt*.42))
+		draw_rect(Rect2(Vector2.ZERO,s),Color(.95,.1,.08,c.hurt*1.6),false,28)
+		label_at(s*.5+Vector2(0,62),"−%d"%c.lost,30,Color("ff8178"),true)
+	if c.hit>0:
+		for a in [Vector2(1,1),Vector2(1,-1),Vector2(-1,-1),Vector2(-1,1)]:
+			draw_line(s*.5+a*10,s*.5+a*20,GOLD,4)
+	if c.cooldown>0 and c.stats.gear:
+		draw_arc(s*.5,29,-PI/2,TAU*(1-c.cooldown/c.DELAY[c.stats.gear])-PI/2,42,MINT,4)
+	for mob in game.cycle.enemies:
+		var pos=mob.position+Vector3.UP*.85
+		if game.cam.is_position_behind(pos) or game.player.position.distance_to(pos)>12: continue
+		if mob.get_meta("hp")==mob.get_meta("max_hp"): continue
+		var point=game.cam.unproject_position(pos)-Vector2(43,0)
+		panel(Rect2(point,Vector2(86,9)),INK,4)
+		panel(Rect2(point,Vector2(86.0*mob.get_meta("hp")/mob.get_meta("max_hp"),9)),Color("ff7669"),4)
+	panel(game.pack.profile.OPEN,INK)
+	label_at(game.pack.profile.OPEN.get_center()+Vector2(0,7),"Ficha • Nv. %d  +%d"%[c.stats.level,c.stats.points],20,GOLD,true)
+	if c.stats.loot:
+		panel(game.pack.profile.SWAP,INK)
+		label_at(game.pack.profile.SWAP.get_center()+Vector2(0,7),c.NAMES[c.stats.gear]+"  ↻",19,MINT,true)
 	panel(game.pack.OPEN,INK)
 	label_at(game.pack.OPEN.get_center()+Vector2(0,7),"Mochila  •  I / View",20,MINT,true)
 	if game.bonds.remaining>0:
@@ -325,7 +350,7 @@ func _draw():
 		var y = 57+i*40
 		label_at(Vector2(80,y+6),["Vida","Fome"][i],18)
 		panel(Rect2(150,y-7,188,14),Color("385262"),6)
-		var value = game.food if i else game.hp
+		var value = game.food if i else game.hp*100.0/c.max_hp()
 		if value>0: panel(Rect2(150,y-7,1.88*value,14),GOLD if i else Color("ff7869"),6)
 	panel(Rect2(s.x*.5-98,34,196,48),INK)
 	var realm = game.guide.state
@@ -365,4 +390,5 @@ func _draw():
 			draw_circle(pos,radius,Color("102635b0"))
 			draw_arc(pos,radius,0,TAU,64,GOLD if key=="Minerar" else Color("ffffff99"),3)
 			var caption=str(ceili(game.cycle.cooldown))+" s" if key=="Clarão" and game.cycle.cooldown>0 else key
+			if key=="Minerar" and c.stats.gear: caption="Atacar"
 			label_at(pos+Vector2(0,6),caption+(" %d"%game.bag[6] if key=="Comer" else ""),19,Color.WHITE,true)

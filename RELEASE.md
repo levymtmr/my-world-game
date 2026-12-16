@@ -1,7 +1,10 @@
-## Casas mobiliadas, campanhas e lojas
+## Combate e evolução • 0.6.0
 
-Casas de Marck, inclusive as existentes, recebem porta, cama e luz. O quartel também ganha porta. Mire e toque na ação exibida, pressione Y ou use F. Durma entre 19h e 5h para acordar às 6h e recuperar até 30 de vida.
+Abra o baú junto ao ponto inicial para receber a Espada solar, o Arco lunar com flechas ilimitadas e o Cajado de fogo. A picareta continua disponível para minerar.
 
-Para equipar seu próprio abrigo, mire no chão e abra Mochila → Fabricar. Você pode instalar portas, camas e tochas. A instalação é permanente.
+- Toque na ficha ou pressione ↓ no controle ou P no teclado. Escolha o equipamento ou invista pontos de atributo.
+- Para trocar rapidamente, toque no equipamento ou pressione ↑ no controle ou R no teclado.
+- Use Atacar, RT ou o botão esquerdo do mouse. Os golpes têm animações, números de dano, recuo e efeitos de impacto.
+- Cada nível concede três pontos. Evolua Vitalidade, Força, Destreza ou Magia.
 
-Esta versão inclui as campanhas independentes e as lojas de Marck e Maria da versão 0.5.0. Atualize sem desinstalar para preservar seus mundos.
+A progressão é individual por campanha. Atualize sem desinstalar o jogo.

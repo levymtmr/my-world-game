@@ -82,15 +82,29 @@ func tick(dt):
 		var dir=delta.normalized()
 		if safe and mob.position.distance_to(game.guide.position)<6+game.village.data.guards*.5:
 			dir=(mob.position-game.guide.position-Vector3.UP).normalized()
-		mob.velocity=dir*speed
+		var stun=maxf(0,mob.get_meta("stun")-dt)
+		mob.set_meta("stun",stun)
+		var model=mob.get_child(1)
+		var lunge=maxf(0,mob.get_meta("lunge")-dt)
+		mob.set_meta("lunge",lunge)
+		model.position.z=sin(PI*lunge/.34)*.28
+		model.rotation.x=-sin(PI*lunge/.34)*.45
+		model.rotation.z=sin(stun*24)*stun*2
+		if model.get_child_count()==8:
+			for wing in [4,7]:
+				model.get_child(wing).rotation.z=sin(game.time*12)*.5*(1 if wing==4 else -1)
+		model.get_child(0).material_override.emission_enabled=stun>.09
+		model.get_child(0).material_override.emission=Color("ff5142")
+		mob.velocity=mob.get_meta("push") if stun>0 else dir*speed
 		if mob.test_move(mob.transform,dir*.55): mob.velocity.y=2.4
 		mob.move_and_slide()
 		mob.rotation.y=atan2(delta.x,delta.z)
 		mob.get_child(1).position.y=.09*sin(game.time*4+speed)
-		if !safe and delta.length()<1.22 and damage_delay<=0:
+		if stun<=0 and !safe and delta.length()<1.22 and damage_delay<=0:
 			var ray=PhysicsRayQueryParameters3D.create(mob.position,game.player.position+Vector3.UP,3,[game.player.get_rid()])
 			if game.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-				game.hp-=mob.get_meta("damage")
+				mob.set_meta("lunge",.34)
+				game.combat.wound(mob.get_meta("damage"))
 				damage_delay=1.5
 				game.chime(95)
 				game.tell("Sombra por perto • Use Clarão!")
@@ -120,6 +134,11 @@ func spawn(index):
 	var model=Node3D.new()
 	mob.add_child(model)
 	var brute=index==2
+	mob.set_meta("hp",84 if brute else 48)
+	mob.set_meta("max_hp",mob.get_meta("hp"))
+	mob.set_meta("stun",0.0)
+	mob.set_meta("lunge",0.0)
+	mob.set_meta("push",Vector3.ZERO)
 	mob.set_meta("speed",1.05 if brute else 1.85)
 	mob.set_meta("damage",18 if brute else 10)
 	game.box(model,Vector3.ZERO,Vector3(.76,.76,.64),"361450" if brute else "1d3151")

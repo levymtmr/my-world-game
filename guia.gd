@@ -305,7 +305,12 @@ func respond(raw):
 	if mentions(t,"ambar|mina|minerar|pedra|pedras|minerio|cristal|escavar"):
 		state.topic="ambar"
 		return "O âmbar brilha em veios dourados sob a terra. Você tem %d. Preciso de um para a lanterna."%game.bag[5] if quest<2 else "Já acendemos a lanterna. Há mais âmbar nas pedras abaixo da terra."
-	if mentions(t,"atributos|atributo|habilidades|profissao|classe|nivel|experiencia"):
+	if mentions(t,"bau|equipamentos|espada|arco|cajado|bola de fogo"):
+		return "Procure o baú ao lado do ponto inicial. Abra com Y ou F. A ficha permite escolher a picareta, espada, arco ou cajado."
+	if mentions(t,"nivel|experiencia|pontos|xp|status|ficha"):
+		var hero=game.combat.stats
+		return "Nível %d, %d de %d XP e %d pontos livres. Derrote sombras para ganhar XP. Abra a ficha e escolha os atributos."%[hero.level,hero.xp,game.combat.threshold(),hero.points]
+	if mentions(t,"atributos|atributo|habilidades|profissao|classe"):
 		return "Mineração %d • Construção %d. Cada dez blocos dão um nível. Você extrai mais rápido e gasta menos energia andando conforme aprende."%[mining_level(),building_level()]
 	if mentions(t,"quem e vargo|quem e o vargo|sobre vargo"):
 		state.topic="nara"

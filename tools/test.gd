@@ -418,5 +418,89 @@ func run():
 	assert(restored.Campaigns.read(2).bag[1]==23)
 	restored.menu(true)
 	assert(restored.Campaigns.list_all()[0].id==1)
+	assert(!restored.combat.stats.loot)
+	restored.set_process_input(false)
+	restored.menu(false)
+	var c=restored.combat
+	var s=c.stats
+	restored.player.position=restored.SPAWN
+	restored.player.velocity=Vector3.ZERO
+	var aim=c.chest.position+Vector3.UP*.45-restored.cam.global_position
+	restored.player.rotation.y=atan2(-aim.x,-aim.z)
+	restored.cam.rotation.x=asin(aim.normalized().y)
+	await physics_frame
+	await physics_frame
+	assert(restored.shelter.focus==c.chest)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/bau.png")
+	restored._input(talk)
+	assert(s.loot and restored.pack.sheet and s.gear==1)
+	btn.button_index=JOY_BUTTON_A
+	restored._input(btn)
+	assert(!restored.pack.active)
+	restored.time=200
+	restored.player.rotation.y=PI
+	restored.cam.rotation.x=0
+	await physics_frame
+	await physics_frame
+	restored.cycle.disperse(true)
+	restored.cycle.next_wave=100
+	restored.guide.quest=1
+	# A wall must block all three attacks.
+	var wall=Vector3i(24,10,29)
+	restored.world.edit(wall,2)
+	await physics_frame
+	await physics_frame
+	restored.cycle.spawn(0)
+	var shielded=restored.cycle.enemies[0]
+	shielded.position=Vector3(24.5,10.6,30.5)
+	for gear in [1,2,3]:
+		c.equip(gear)
+		c.strike()
+		for projectile in c.shots.duplicate(): c.travel(projectile,.18)
+		assert(shielded.get_meta("hp")==48)
+	restored.cycle.disperse(true)
+	restored.world.edit(wall,0)
+	await physics_frame
+	await physics_frame
+	for id in [1,2,3]:
+		c.equip(id)
+		restored.cycle.spawn(0)
+		var foe=restored.cycle.enemies.back()
+		foe.position=restored.cam.position+restored.player.position+Vector3.BACK*2
+		c.cooldown=0
+		rt.axis_value=0
+		restored._input(rt)
+		rt.axis_value=1
+		restored._input(rt)
+		for n in 30:
+			await physics_frame
+			if foe.get_meta("hp")<48: break
+		assert(foe.get_meta("hp")==48-c.power(id) and c.hit>0)
+		if render and id==1:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://dist/espada.png")
+		while restored.cycle.enemies.has(foe): c.damage(foe,id)
+	assert(s.level==2 and s.points==3 and s.kills==3)
+	btn.button_index=JOY_BUTTON_DPAD_DOWN
+	restored._input(btn)
+	assert(restored.pack.sheet)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/ficha.png")
+	restored.pack.cursor=4
+	btn.button_index=JOY_BUTTON_A
+	restored._input(btn)
+	assert(c.max_hp()==115 and s.points==2)
+	c.spend(3)
+	c.spend(3)
+	c.spend(3)
+	assert(c.power(3)==53 and s.points==0)
+	restored.menu(true)
+	assert(restored.Campaigns.read(1).hero==s and !restored.Campaigns.read(2).hero.loot)
+	await create_timer(.35).timeout
 	print("PASS")
 	quit()

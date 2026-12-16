@@ -53,6 +53,7 @@ func open():
 	g.cam.rotation.x = asin(dir.normalized().y)-.17
 	g.clear_actions()
 	g.pick.hide()
+	g.combat.hand.hide()
 	g.outline.hide()
 	for person in g.people: person.marker.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

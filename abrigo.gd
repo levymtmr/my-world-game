@@ -115,14 +115,18 @@ func aim(hit):
 	focus=null
 	floor_hit=!hit.is_empty() and hit.collider.collision_layer==1 and hit.normal.y>.9
 	if hit.is_empty() or game.cam.global_position.distance_to(hit.position)>3.4: return
-	if hit.collider.get_meta("kind","") in ["Porta","Cama"]: focus=hit.collider
+	if hit.collider.get_meta("kind","") in ["Porta","Cama","Baú"]: focus=hit.collider
 
 func prompt():
+	if focus.get_meta("kind")=="Baú": return "Abrir baú"
 	if focus.get_meta("kind")=="Cama": return "Dormir"
 	return "Fechar porta" if data.open.get(focus.get_meta("id"),false) else "Abrir porta"
 
 func use():
 	if !focus: return
+	if focus.get_meta("kind")=="Baú":
+		game.combat.loot()
+		return
 	if focus.get_meta("kind")=="Cama":
 		if !game.cycle.dark:
 			game.tell("Você pode dormir das 19h às 5h.")
@@ -130,7 +134,7 @@ func use():
 		var h=fmod(game.time*24/300.0+8,24)
 		game.time+=fposmod(6-h,24)*300/24
 		game.cycle.tick(0)
-		game.hp=minf(100,game.hp+30)
+		game.hp=minf(game.combat.max_hp(),game.hp+30)
 		game.tell("Você descansou até as 6h.")
 	else:
 		var id=focus.get_meta("id")

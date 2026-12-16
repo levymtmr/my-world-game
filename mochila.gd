@@ -8,6 +8,9 @@ const TAKE = Rect2(801,372,187,58)
 const PREV = Rect2(602,510,84,60)
 const NEXT = Rect2(904,510,84,60)
 const NOTES = ["","Base para caminhos e aterros.","Usada nas obras e nas trocas com Maria.","Material para a vila e as obras de Marck.","Blocos de folhagem para decorar.","Acende a lanterna na missão de Lia.","Recupera até 38 pontos de alimentação."]
+var sheet=false
+var cursor=0
+var profile=preload("res://ficha.gd").new()
 var active = false
 var item = 1
 var message = ""
@@ -21,11 +24,13 @@ func origin(h):
 
 func toggle(g):
 	active = !active
+	sheet=false
+	g.combat.hand.hide()
 	workshop=false
 	g.clear_actions()
 	g.cycle.pending=false
 	g.outline.hide()
-	g.pick.visible=!active
+	g.pick.visible=!active and g.combat.stats.gear==0
 	item=g.slot
 	message=""
 	if !OS.has_feature("mobile"):
@@ -65,6 +70,17 @@ func use(g):
 		toggle(g)
 
 func handle(g,e):
+	if sheet:
+		profile.handle(g,e)
+		return
+	if e is InputEventKey and e.pressed and e.keycode==KEY_P:
+		sheet=true
+		workshop=false
+		return
+	if (e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed) and profile.TAB.has_point(e.position-origin(g.hud)):
+		sheet=true
+		workshop=false
+		return
 	if workshop:
 		craft_input(g,e)
 		return
@@ -126,6 +142,12 @@ func draw(h):
 	h.draw_rect(Rect2(Vector2.ZERO,h.s),Color("041425ac"))
 	h.draw_set_transform(origin(h))
 	h.panel(Rect2(0,0,1020,608),Color("0d2432fc"),25)
+	action(h,profile.TAB,"Itens" if sheet else "Ficha",slate)
+	if sheet:
+		action(h,CLOSE,"Fechar",slate)
+		action(h,MAKE,"Fabricar",slate)
+		profile.draw(h)
+		return
 	h.label_at(Vector2(32,62),"Mochila",37)
 	h.label_at(Vector2(228,60),"Jogo pausado",19,h.MINT)
 	action(h,CLOSE,"Fechar",slate)

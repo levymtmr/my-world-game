@@ -34,6 +34,7 @@ var held = false
 var message = ""
 var timer = 0.0
 var started = false
+var combat=preload("res://combate.gd").new()
 var cycle = preload("res://noite.gd").new()
 var guide = preload("res://guia.gd").new()
 var shelter=preload("res://abrigo.gd").new()
@@ -135,6 +136,7 @@ func _ready():
 			started = true
 			guide.quest = data.get("lia",0)
 			bonds.state.merge(data.get("relationships",{}),true)
+			combat.stats.merge(data.get("hero",{}),true)
 			shelter.data.merge(data.get("shelter",{}),true)
 			village.data.merge(data.get("town",{}),true)
 			guide.state.merge(data.get("realm",{}),true)
@@ -157,6 +159,7 @@ func _ready():
 	add_child(cycle)
 	hud.game = self
 	add_child(hud)
+	add_child(combat)
 	menu(!launch)
 	if launch: save()
 
@@ -189,7 +192,7 @@ func _replace_world(id,title):
 func save():
 	if !started: return true
 	var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-	var data={"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
+	var data={"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
 	data.title=campaign_title
 	data.world_seed=world.world_seed
 	data.saved_at=Time.get_unix_time_from_system()
@@ -205,6 +208,7 @@ func controller_changed(id,connected):
 		trigger_down = false
 
 func clear_actions():
+	combat.requested=false
 	rt_window = 0
 	mouse_mine = false
 	jump = false
@@ -219,6 +223,7 @@ func menu(open):
 	hud.chat.close()
 	pack.active=false
 	playing = !open
+	if !open and !combat.stats.loot and time<15: tell("Baú inicial à direita • Mire e use Y ou F")
 	if open: vista.make_current()
 	else: cam.make_current()
 	if open:
@@ -227,6 +232,7 @@ func menu(open):
 	else: started=true
 	clear_actions()
 	pick.visible = playing
+	combat.sync()
 	outline.hide()
 	if !OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
@@ -288,7 +294,9 @@ func _input(e):
 			rt_window = 0
 		elif e.axis_value>=.7 and !trigger_down:
 			trigger_down = true
-			if playing and !hud.chat.visible and !pack.active: rt_window = 1.1
+			if playing and !hud.chat.visible and !pack.active:
+				if combat.stats.gear: combat.requested=true
+				else: rt_window = 1.1
 		return
 	if hud.chat.visible:
 		hud.chat.handle(e)
@@ -306,6 +314,14 @@ func _input(e):
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
 		menu(true)
 		return
+	if (e is InputEventKey and e.pressed and e.keycode==KEY_P) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_DOWN) or (e is InputEventScreenTouch and e.pressed and pack.profile.OPEN.has_point(e.position)):
+		pack.toggle(self)
+		pack.sheet=true
+		pack.cursor=combat.stats.gear
+		return
+	if combat.stats.loot and ((e is InputEventKey and e.pressed and e.keycode==KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_UP) or (e is InputEventScreenTouch and e.pressed and pack.profile.SWAP.has_point(e.position))):
+		combat.equip((combat.stats.gear+1)%4)
+		return
 	if shelter.focus or speaker!=null:
 		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
 			get_viewport().set_input_as_handled()
@@ -314,7 +330,8 @@ func _input(e):
 			return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag: hud.touch(e)
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and !OS.has_feature("mobile"):
-		mouse_mine = e.pressed
+		if combat.stats.gear: combat.requested=e.pressed or combat.requested
+		else: mouse_mine = e.pressed
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: look(e.relative*.003)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==2: place = true
@@ -344,6 +361,7 @@ func _physics_process(dt):
 	if autosave>15:
 		save()
 		autosave = 0
+	combat.tick(dt)
 	cycle.tick(dt)
 	look(stick(2)*dt*2.7)
 	var keys = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
@@ -358,10 +376,10 @@ func _physics_process(dt):
 	player.move_and_slide()
 	player.position.x = clampf(player.position.x,.35,47.65)
 	player.position.z = clampf(player.position.z,.35,47.65)
-	if player.is_on_floor() and fall < -13: hp -= (-fall-13)*6
+	if player.is_on_floor() and fall < -13: combat.wound((-fall-13)*6)
 	food = maxf(0,food-dt*(.22+.18*move.length()*(1-.1*guide.building_level())))
 	if food<=0: hp -= dt*3
-	elif food>65: hp = minf(100,hp+dt*2)
+	elif food>65: hp = minf(combat.max_hp(),hp+dt*2)
 	if hp<=0 or player.position.y< -4:
 		player.position = Vector3(24.5,32,28.5)
 		for y in range(31,-1,-1):
@@ -370,7 +388,7 @@ func _physics_process(dt):
 				break
 		player.velocity = Vector3.ZERO
 		cycle.damage_delay=5
-		hp = 100
+		hp = combat.max_hp()
 		food = 75
 		tell("Você voltou ao vale com seus itens")
 	speaker=null

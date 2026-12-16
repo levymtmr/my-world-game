@@ -86,3 +86,11 @@ Marck e Maria abrem lojas. Toque no cartão ou use o direcional. Selecione a aç
 A casa de Marck inclui porta com colisão, cama e iluminação. O quartel ganha uma porta. Isso também vale para obras de campanhas anteriores. Mire na porta ou cama e toque na ação indicada, pressione Y ou use F. Se estiver no caminho da porta, afaste-se antes de abrir ou fechar. Use a cama entre 19h e 5h para acordar às 6h e recuperar até 30 de vida.
 
 Mire no topo de um bloco de chão, abra a mochila e escolha Fabricar (C ou Start). Selecione a receita e confirme a instalação com o botão, A ou Enter. Uma porta custa 2 troncos, uma cama exige 2 troncos e 2 folhas, uma tocha usa 1 tronco. A cama precisa de duas casas de chão livres em linha. A instalação é permanente e usa apenas materiais disponíveis.
+
+## Combate e ficha • 0.6.0
+
+O baú inicial libera os três equipamentos de uma vez. Mire nele e toque em Abrir baú, use Y ou F. Toque no nome do equipamento, pressione ↑ no direcional ou R para alternar. A picareta volta à mineração. Os demais itens substituem Minerar por Atacar, com RT ou clique esquerdo. Cada toque ou aperto inicia um ataque quando a recarga termina.
+
+A espada acerta um arco frontal, o arco dispara flechas ilimitadas e o cajado lança uma bola de fogo que afeta as sombras próximas do impacto. A luz da praça e o clarão continuam disponíveis. Dispersar uma sombra com o clarão não dá XP.
+
+Abra Ficha pelo HUD, ↓ no direcional ou P. Use o direcional e A, as setas e Enter ou toque na linha desejada. A ficha pausa o jogo. Cada sombra alada derrotada rende 25 XP e cada vulto rende 40 XP. O primeiro nível exige 60 XP e cada próximo exige mais 30. A cada nível, distribua três pontos livremente. Cada ponto dá +15 de vida máxima, +5 de dano de espada, +4 de dano de arco ou +7 de dano de magia. A distribuição é permanente na campanha.
