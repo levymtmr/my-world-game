@@ -1,0 +1,28 @@
+name: Publicar Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir pacote assinado e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/tags/apk-$GITHUB_SHA"
+          git show FETCH_HEAD:Vale.apk > Vale.apk
+          git show FETCH_HEAD:version.json > version.json
+          test "$(jq -r .sha256 version.json)" = "$(sha256sum Vale.apk | cut -d' ' -f1)"
+          test "$(jq -r .code version.json)" = "$(sed -n 's/^version\/code=//p' export_presets.cfg)"
+          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$sdk" verify --print-certs Vale.apk > certificate.txt
+          grep -F 'certificate SHA-256 digest: 977ebfc185e15d814d4cbe1181f26596f188ae0ee18cfed07c853013bfb35b91' certificate.txt
+          version=$(sed -n 's/^version\/name="\(.*\)"/\1/p' export_presets.cfg)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create "v$version" Vale.apk version.json --target "$GITHUB_SHA" --title "Vale de Âmbar • $version" --notes-file RELEASE.md

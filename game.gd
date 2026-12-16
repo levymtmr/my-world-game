@@ -1,0 +1,274 @@
+extends Node3D
+
+const SAVE = "user://vale1.dat"
+const SPAWN = Vector3(24.5,9.1,28.5)
+var world = preload("res://valley.gd").new()
+var hud = preload("res://hud.gd").new()
+var player = CharacterBody3D.new()
+var cam = Camera3D.new()
+var vista = Camera3D.new()
+var pick = Node3D.new()
+var outline = Node3D.new()
+var sun = DirectionalLight3D.new()
+var bag = [0,0,0,0,0,0,0]
+var slot = 1
+var hp = 100.0
+var food = 90.0
+var time = 0.0
+var autosave = 0.0
+var playing = false
+var target = Vector3i.ZERO
+var adjacent = Vector3i.ZERO
+var progress = 0.0
+var jump = false
+var place = false
+var held = false
+var message = ""
+var timer = 0.0
+var started = false
+var device = 0
+var sound = AudioStreamPlayer.new()
+
+func box(parent,pos,dimensions,color):
+	var obj = MeshInstance3D.new()
+	obj.mesh = BoxMesh.new()
+	obj.mesh.size = dimensions
+	var material = StandardMaterial3D.new()
+	material.albedo_color = Color(color)
+	obj.material_override = material
+	parent.add_child(obj)
+	obj.position = pos
+
+func _ready():
+	Engine.max_fps = 60
+	var env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	var sky = ProceduralSkyMaterial.new()
+	sky.sky_top_color = Color("2684cc")
+	sky.sky_horizon_color = Color("99def8")
+	sky.ground_horizon_color = sky.sky_horizon_color
+	env.sky.sky_material = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("e6eeff")
+	env.ambient_light_energy = 0.53
+	env.fog_enabled = true
+	env.fog_sky_affect = 0.12
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_density = 0.004
+	env.fog_light_color = Color("ffe8c3")
+	cam.environment = env
+	add_child(sun)
+	sun.rotation_degrees = Vector3(-48,-32,0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 32
+	sun.light_color = Color("ffedca")
+	add_child(sound)
+	add_child(player)
+	var collider = CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = Vector3(0.6,1.8,0.6)
+	collider.position.y = 0.9
+	player.add_child(collider)
+	player.add_child(cam)
+	cam.position.y = 1.6
+	cam.rotation.x = -0.29
+	cam.near = 0.04
+	player.position = SPAWN
+	cam.add_child(pick)
+	pick.position = Vector3(0.28,-0.36,-0.53)
+	pick.rotation_degrees = Vector3(-25,-27,-20)
+	box(pick,Vector3.ZERO,Vector3(.045,.5,.045),"8c4931")
+	box(pick,Vector3(0,.19,0),Vector3(.32,.07,.07),"58e2cc")
+	for sign_x in [-1,1]:
+		box(pick,Vector3(sign_x*.17,.15,0),Vector3(.06,.09,.07),"278ca1")
+	box(pick,Vector3(0,.19,0),Vector3(.078,.09,.09),"ffd15c")
+	add_child(outline)
+	for i in 3:
+		for a in [-.5,.5]:
+			for b in [-.5,.5]:
+				var p = Vector3.ZERO
+				p[(i+1)%3] = a
+				p[(i+2)%3] = b
+				var size = Vector3.ONE*.014
+				size[i] = 1.014
+				box(outline,p,size,"fff4bd")
+	if FileAccess.file_exists(SAVE):
+		var data = FileAccess.open(SAVE,FileAccess.READ).get_var()
+		if data is Dictionary and data.has("changes"):
+			world.changes = data.changes
+			player.position = data.pos
+			player.rotation.y = data.yaw
+			cam.rotation.x = data.pitch
+			bag = data.bag
+			hp = data.hp
+			food = data.food
+			time = data.time
+			started = true
+	add_child(world)
+	world.generate()
+	add_child(vista)
+	vista.environment = env
+	vista.position = Vector3(10,21,42)
+	vista.look_at(Vector3(28,14,19))
+	hud.game = self
+	add_child(hud)
+	menu(true)
+
+func save():
+	if !started: return
+	var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
+	if f:
+		f.store_var({"changes":world.changes,"pos":player.position,"yaw":player.rotation.y,"pitch":cam.rotation.x,"bag":bag,"hp":hp,"food":food,"time":time})
+		f.close()
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))
+
+func menu(open):
+	playing = !open
+	if open: vista.make_current()
+	else: cam.make_current()
+	if open: save()
+	else: started = true
+	jump = false
+	place = false
+	progress = 0
+	hud.reset()
+	pick.visible = playing
+	outline.hide()
+	if !OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+func _notification(what):
+	if is_node_ready() and what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_WM_CLOSE_REQUEST]:
+		menu(true)
+
+func look(delta):
+	player.rotation.y -= delta.x
+	cam.rotation.x = clampf(cam.rotation.x-delta.y,-1.54,1.54)
+
+func tell(s):
+	message = s
+	timer = 2.4
+
+func chime(freq):
+	var stream = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = 22050
+	var bytes = PackedByteArray()
+	for i in 3300:
+		bytes.append(int(55*sin(i*freq*TAU/22050)*exp(-i/680.0)) & 255)
+	stream.data = bytes
+	sound.stream = stream
+	sound.play()
+
+func eat():
+	if bag[6]>0 and food<100:
+		bag[6]-=1
+		food = minf(100,food+38)
+		chime(560)
+	else: tell("Colha os frutos vermelhos" if !bag[6] else "Você já está satisfeito")
+
+func stick(axis):
+	var v = Vector2(Input.get_joy_axis(device,axis),Input.get_joy_axis(device,axis+1))
+	return v.normalized()*clampf((v.length()-.18)/.82,0,1)
+
+func _input(e):
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion: device = e.device
+	if e is InputEventKey and e.echo: return
+	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
+		menu(playing)
+		return
+	if !playing:
+		hud.menu_input(e)
+		return
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: hud.touch(e)
+	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: look(e.relative*.003)
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index==2: place = true
+		if e.button_index==4: slot = (slot+3)%5+1
+		if e.button_index==5: slot = slot%5+1
+	if e is InputEventKey and e.pressed:
+		if e.keycode==KEY_SPACE: jump = true
+		if e.keycode==KEY_E: eat()
+		if e.keycode>=KEY_1 and e.keycode<=KEY_5: slot = e.keycode-KEY_1+1
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: jump = true
+			JOY_BUTTON_X: eat()
+			JOY_BUTTON_LEFT_SHOULDER: slot = (slot+3)%5+1
+			JOY_BUTTON_RIGHT_SHOULDER: slot = slot%5+1
+
+func _physics_process(dt):
+	if !playing: return
+	time += dt
+	timer -= dt
+	autosave += dt
+	if autosave>15:
+		save()
+		autosave = 0
+	var light = .65+.35*cos(time*TAU/300)
+	sun.light_energy = light
+	cam.environment.background_energy_multiplier = light
+	cam.environment.ambient_light_energy = .22+.31*light
+	look(stick(2)*dt*2.7)
+	var keys = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	var move = (keys+stick(0)+hud.motion).limit_length()
+	var v = player.basis*Vector3(move.x,0,move.y)*4.8
+	player.velocity.x = v.x
+	player.velocity.z = v.z
+	player.velocity.y -= 22*dt
+	if jump and player.is_on_floor(): player.velocity.y = 7.8
+	jump = false
+	var fall = player.velocity.y
+	player.move_and_slide()
+	player.position.x = clampf(player.position.x,.35,47.65)
+	player.position.z = clampf(player.position.z,.35,47.65)
+	if player.is_on_floor() and fall < -13: hp -= (-fall-13)*6
+	food = maxf(0,food-dt*(.22+.18*move.length()))
+	if food<=0: hp -= dt*3
+	elif food>65: hp = minf(100,hp+dt*2)
+	if hp<=0 or player.position.y< -4:
+		player.position = Vector3(24.5,32,28.5)
+		for y in range(31,-1,-1):
+			if world.blocks.has(Vector3i(24,y,28)):
+				player.position.y = y+1.01
+				break
+		player.velocity = Vector3.ZERO
+		hp = 100
+		food = 75
+		tell("Você voltou ao vale com seus itens")
+	var lt = Input.get_joy_axis(device,4)>.45
+	interact(dt,hud.mining or Input.is_mouse_button_pressed(1) or Input.get_joy_axis(device,5)>.45,place or (lt and !held))
+	held = lt
+	place = false
+
+func interact(dt,mining,building):
+	pick.rotation.x = -.44-absf(sin(time*11))*.8 if mining else -.44
+	var origin = cam.global_position
+	var hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin-cam.global_basis.z*5,1,[player.get_rid()]))
+	outline.visible = !hit.is_empty()
+	if !outline.visible:
+		progress = 0
+		return
+	var p = Vector3i((hit.position-hit.normal*.01).floor())
+	adjacent = Vector3i((hit.position+hit.normal*.01).floor())
+	if target!=p or !mining: progress = 0
+	target = p
+	outline.position = Vector3(p)+Vector3.ONE*.5
+	var id = world.blocks.get(p,0)
+	if building:
+		if !bag[slot]:
+			tell("Minere para obter blocos")
+		elif adjacent.x>=0 and adjacent.z>=0 and adjacent.x<48 and adjacent.z<48 and adjacent.y<32 and adjacent.y>0 and !world.blocks.has(adjacent) and !AABB(player.position-Vector3(.3,0,.3),Vector3(.6,1.8,.6)).intersects(AABB(Vector3(adjacent),Vector3.ONE)):
+			world.edit(adjacent,slot)
+			bag[slot]-=1
+			chime(175)
+	elif mining and id and id!=7:
+		progress += dt/[1,.35,.72,.55,.22,.9,.35,1,.18][id]
+		if progress>=1:
+			world.edit(p,0)
+			var item = 1 if id==6 else (6 if id==8 else id)
+			bag[item]+=1
+			chime(880 if id==5 else 260)
+			if id==5 and bag[5]==5: tell("Cinco âmbares! O vale é seu.")
+			progress = 0

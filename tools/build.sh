@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+if test -f .local/env; then source .local/env; fi
+mkdir -p dist/dex dist/classes
+touch dist/.gdignore
+bash tools/test.sh --headless | tee dist/test.log
+grep -q '^PASS' dist/test.log
+"$GODOT" --headless --export-release Android "$PWD/dist/base.apk" > dist/log 2>&1 || { tail -30 dist/log; exit 1; }
+platform=$ANDROID_HOME/platforms/android-35/android.jar
+javac --release 11 -cp "$platform" -d dist/classes tools/Updater.java
+d8 --min-api 24 --lib "$platform" --output dist/dex dist/classes/com/levymtmr/valeambar/Updater.class
+python3 tools/package.py
+zipalign -f -P 16 4 dist/package.apk dist/aligned.apk
+apksigner sign --ks .local/vale.jks --ks-key-alias vale --ks-pass file:.local/pass --out dist/Vale.apk dist/aligned.apk
+apksigner verify --verbose --print-certs dist/Vale.apk
+aapt dump xmltree dist/Vale.apk AndroidManifest.xml >dist/manifest
+grep -A3 'androidx.core.content.FileProvider' dist/manifest | grep 'valeambar.fileprovider'
+aapt dump badging dist/Vale.apk > dist/badging
+head -1 dist/badging
+grep 'native-code' dist/badging
+code=$(sed -n 's/^version\/code=//p' export_presets.cfg)
+printf '{"code":%s,"sha256":"%s"}\n' "$code" "$(sha256sum dist/Vale.apk | cut -d' ' -f1)" > dist/version.json
