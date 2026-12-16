@@ -321,11 +321,51 @@ func run():
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://dist/vila.png")
+	game.hud.show()
+	game.cam.make_current()
+	var house=Vector3(game.village.data.lots.Casa)+Vector3(.5,0,.5)
+	game.player.position=house+Vector3(0,.05,3.1)
+	game.player.rotation=Vector3.ZERO
+	game.cam.rotation.x=-.21
+	await physics_frame
+	await physics_frame
+	assert(game.shelter.focus==game.shelter.doors.Casa)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/porta.png")
+	game._input(talk)
+	assert(game.shelter.data.open.Casa)
+	game.player.position=house+Vector3(0,.05,.95)
+	game.player.rotation.y=.64
+	game.cam.rotation.x=-.55
+	game.time=210
+	await physics_frame
+	await physics_frame
+	assert(game.shelter.focus!=null and game.shelter.prompt()=="Dormir")
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/cama.png")
+	game._input(talk)
+	assert(!game.cycle.dark)
+	game.player.position=game.SPAWN
+	game.player.rotation=Vector3.ZERO
+	game.cam.rotation.x=-.72
+	await physics_frame
+	await physics_frame
+	var wood=game.bag[3]
+	game.pack.toggle(game)
+	game.pack.workshop=true
+	game.pack.recipe=2
+	game.pack.make(game)
+	assert(game.bag[3]==wood-1 and game.shelter.data.items.size()==1)
 	game.menu(true)
 	var next = load("res://main.tscn").instantiate()
 	root.add_child(next)
 	assert(next.world.changes==game.world.changes and next.started and next.guide.quest==2)
 	assert(next.guide.state==realm)
+	assert(next.shelter.data==game.shelter.data and next.shelter.doors.has("Casa"))
 	assert(next.bar==game.bar and next.bag==game.bag and next.reserve[3]==1 and next.slot==3)
 	assert(next.people.size()==4)
 	assert(next.bonds.state.partner=="Sara")

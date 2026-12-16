@@ -112,6 +112,8 @@ func find_lot():
 	return Vector3i.ZERO
 
 func clear_lot(base):
+	for lot in data.lots.values():
+		if absi(lot.x-base.x)<5 and absi(lot.z-base.z)<7: return false
 	if base.y>25: return false
 	for x in range(-2,3):
 		for z in range(-2,3):
@@ -158,6 +160,7 @@ func build(title,base):
 			piece(root,Vector3(side*1.15,1.5,1.77),Vector3(.62,.7,.06),"27485b",false)
 			piece(root,Vector3(side*1.15,1.5,1.82),Vector3(.07,.7,.05),wood,false)
 	if title in ["Casa","Quartel"]:
+		game.shelter.furnish(title,root.position)
 		piece(root,Vector3(0,1.3,-1.65),Vector3(3.3,2.6,.2),"b29878")
 	if title=="Mercado":
 		piece(root,Vector3(0,.48,1.35),Vector3(3.2,.96,.7),wood)

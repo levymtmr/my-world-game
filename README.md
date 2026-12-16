@@ -80,3 +80,9 @@ A mochila pausa a simulação. O painel mostra seis tipos de recursos e as suas 
 No menu, escolha Nova campanha e aceite o nome sugerido ou edite o campo. Cada mundo novo tem uma semente própria. A partida da versão anterior mantém o arquivo vale1.dat e o terreno original. Outros mundos usam arquivos separados. Minhas campanhas exibe quatro por página e permite abrir ou renomear cada uma. Continuar retoma a campanha mais recente. O jogo salva ao pausar e a cada 15 segundos de partida.
 
 Marck e Maria abrem lojas. Toque no cartão ou use o direcional. Selecione a ação e confirme com outro toque, A ou Enter. Cancele com B ou Esc. Itens reservados não são gastos. A oficina mostra as obras concluídas e permite retirar a produção da serraria. Para conversar, use o botão Conversar, X ou C. Para voltar à loja, toque em Loja ou pressione Y.
+
+## Abrigos • 0.5.1
+
+A casa de Marck inclui porta com colisão, cama e iluminação. O quartel ganha uma porta. Isso também vale para obras de campanhas anteriores. Mire na porta ou cama e toque na ação indicada, pressione Y ou use F. Se estiver no caminho da porta, afaste-se antes de abrir ou fechar. Use a cama entre 19h e 5h para acordar às 6h e recuperar até 30 de vida.
+
+Mire no topo de um bloco de chão, abra a mochila e escolha Fabricar (C ou Start). Selecione a receita e confirme a instalação com o botão, A ou Enter. Uma porta custa 2 troncos, uma cama exige 2 troncos e 2 folhas, uma tocha usa 1 tronco. A cama precisa de duas casas de chão livres em linha. A instalação é permanente e usa apenas materiais disponíveis.

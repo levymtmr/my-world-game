@@ -317,9 +317,9 @@ func _draw():
 	if game.bonds.remaining>0:
 		panel(Rect2(s.x*.5-440,150,880,50),INK)
 		label_at(Vector2(s.x*.5,183),game.bonds.caption,19,MINT,true)
-	if game.speaker!=null:
+	if game.shelter.focus or game.speaker!=null:
 		panel(chat.prompt,INK)
-		label_at(chat.prompt.get_center()+Vector2(0,8),"Falar com "+game.speaker.who+"   •   Y / F",22,MINT,true)
+		label_at(chat.prompt.get_center()+Vector2(0,8),(game.shelter.prompt() if game.shelter.focus else "Falar com "+game.speaker.who)+"   •   Y / F",22,MINT,true)
 	panel(Rect2(62,34,298,90),INK)
 	for i in 2:
 		var y = 57+i*40

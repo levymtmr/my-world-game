@@ -36,6 +36,7 @@ var timer = 0.0
 var started = false
 var cycle = preload("res://noite.gd").new()
 var guide = preload("res://guia.gd").new()
+var shelter=preload("res://abrigo.gd").new()
 var village = preload("res://vila.gd").new()
 var bonds = preload("res://relacoes.gd").new()
 var people = []
@@ -134,10 +135,14 @@ func _ready():
 			started = true
 			guide.quest = data.get("lia",0)
 			bonds.state.merge(data.get("relationships",{}),true)
+			shelter.data.merge(data.get("shelter",{}),true)
 			village.data.merge(data.get("town",{}),true)
 			guide.state.merge(data.get("realm",{}),true)
 	add_child(world)
 	world.generate()
+	village.game=self
+	add_child(shelter)
+	shelter.setup(self)
 	add_child(village)
 	village.setup(self)
 	guide.game=self
@@ -184,7 +189,7 @@ func _replace_world(id,title):
 func save():
 	if !started: return true
 	var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-	var data={"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
+	var data={"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
 	data.title=campaign_title
 	data.world_seed=world.world_seed
 	data.saved_at=Time.get_unix_time_from_system()
@@ -301,10 +306,11 @@ func _input(e):
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
 		menu(true)
 		return
-	if speaker!=null:
+	if shelter.focus or speaker!=null:
 		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
 			get_viewport().set_input_as_handled()
-			hud.chat.open()
+			if shelter.focus: shelter.use()
+			else: hud.chat.open()
 			return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag: hud.touch(e)
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and !OS.has_feature("mobile"):
@@ -400,6 +406,7 @@ func interact(dt,mining,building):
 	animate_pick(dt,mining)
 	var origin = cam.global_position
 	var hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin-cam.global_basis.z*5,3,[player.get_rid()]))
+	shelter.aim(hit)
 	outline.visible = !hit.is_empty() and hit.collider.collision_layer==1
 	if !outline.visible:
 		progress = 0
@@ -431,7 +438,7 @@ func interact(dt,mining,building):
 			progress = 0
 
 func guide_cell(p):
-	if village.reserved.has(p): return true
+	if shelter.occupied.has(p) or village.reserved.has(p): return true
 	for person in people:
 		var feet = Vector3i(person.position.floor())
 		if p==feet or p==feet+Vector3i.UP or p==feet+Vector3i.DOWN: return true

@@ -21,6 +21,7 @@ func origin(h):
 
 func toggle(g):
 	active = !active
+	workshop=false
 	g.clear_actions()
 	g.cycle.pending=false
 	g.outline.hide()
@@ -64,6 +65,13 @@ func use(g):
 		toggle(g)
 
 func handle(g,e):
+	if workshop:
+		craft_input(g,e)
+		return
+	if e is InputEventKey and e.pressed and e.keycode==KEY_C or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
+		workshop=true
+		message=""
+		return
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		var p=e.position-origin(g.hud)
 		for id in range(1,7):
@@ -71,7 +79,10 @@ func handle(g,e):
 				item=id
 				message=""
 				return
-		if CLOSE.has_point(p): toggle(g)
+		if MAKE.has_point(p):
+			workshop=true
+			message=""
+		elif CLOSE.has_point(p): toggle(g)
 		elif STORE.has_point(p): transfer(g,1)
 		elif TAKE.has_point(p): transfer(g,-1)
 		elif USE.has_point(p): use(g)
@@ -118,6 +129,10 @@ func draw(h):
 	h.label_at(Vector2(32,62),"Mochila",37)
 	h.label_at(Vector2(228,60),"Jogo pausado",19,h.MINT)
 	action(h,CLOSE,"Fechar",slate)
+	action(h,MAKE,"Itens" if workshop else "Fabricar • C / Start",slate)
+	if workshop:
+		draw_recipes(h)
+		return
 	for id in range(1,7):
 		var r=card(id)
 		h.panel(r,h.GOLD if item==id else slate)
@@ -150,3 +165,54 @@ func draw(h):
 	if !Input.get_connected_joypads().is_empty(): hint="Direcional  escolher     A  usar     X  reservar     Y  liberar     LB / RB  mover     B  fechar"
 	elif !OS.has_feature("mobile"): hint="Setas  escolher     Enter  usar     R  reservar     L  liberar     Q / E  mover     Esc  fechar"
 	h.label_at(Vector2(h.s.x*.5,h.s.y*.5+338),hint,18,Color.WHITE,true)
+
+const MAKE=Rect2(588,26,254,54)
+var workshop=false
+var recipe=0
+
+func recipe_rect(i):
+	return Rect2(34,156+i*103,952,90)
+
+func make(g):
+	message=g.shelter.craft(recipe)
+	if message=="":
+		toggle(g)
+		g.tell(g.shelter.ITEMS[recipe]+" instalada")
+
+func craft_input(g,e):
+	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==1:
+		var p=e.position-origin(g.hud)
+		if CLOSE.has_point(p): toggle(g)
+		elif MAKE.has_point(p): workshop=false
+		elif Rect2(588,510,398,64).has_point(p): make(g)
+		else:
+			for i in 3:
+				if recipe_rect(i).has_point(p):
+					recipe=i
+					message=""
+		return
+	if e is InputEventKey and e.pressed or e is InputEventJoypadButton and e.pressed:
+		var key=e.keycode if e is InputEventKey else -1
+		var btn=e.button_index if e is InputEventJoypadButton else -1
+		message=""
+		if key in [KEY_ESCAPE,KEY_C] or btn in [JOY_BUTTON_B,JOY_BUTTON_START]: workshop=false
+		elif key in [KEY_TAB,KEY_I] or btn==JOY_BUTTON_BACK: toggle(g)
+		elif key==KEY_UP or btn==JOY_BUTTON_DPAD_UP: recipe=posmod(recipe-1,3)
+		elif key==KEY_DOWN or btn==JOY_BUTTON_DPAD_DOWN: recipe=(recipe+1)%3
+		elif key==KEY_ENTER or btn==JOY_BUTTON_A: make(g)
+
+func draw_recipes(h):
+	var g=h.game
+	h.label_at(Vector2(36,126),"Mire no chão antes de abrir a mochila. A instalação é permanente.",21,h.GOLD)
+	for i in 3:
+		var r=recipe_rect(i)
+		h.panel(r,h.GOLD if recipe==i else Color("284656"))
+		h.panel(r.grow(-3),Color("1d3949"))
+		var p=r.position
+		h.label_at(p+Vector2(24,54),g.shelter.ITEMS[i],25,h.MINT)
+		h.label_at(p+Vector2(162,53),g.shelter.DESCRIPTIONS[i],19)
+		h.label_at(p+Vector2(666,53),["2 troncos","2 troncos + 2 folhas","1 tronco"][i],19,h.GOLD)
+	h.label_at(Vector2(38,492),"Na mochila    %d troncos    •    %d folhas"%[g.bag[3],g.bag[4]],19)
+	h.label_at(Vector2(38,548),message,20,h.GOLD)
+	action(h,Rect2(588,510,398,64),"Fabricar e instalar",h.MINT)
+	h.draw_set_transform(Vector2.ZERO)

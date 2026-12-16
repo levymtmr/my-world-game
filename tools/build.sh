@@ -3,8 +3,9 @@ set -euo pipefail
 if test -f .local/env; then source .local/env; fi
 mkdir -p dist/dex dist/classes
 touch dist/.gdignore
-bash tools/test.sh --headless | tee dist/test.log
+bash tools/test.sh --headless 2>&1 | tee dist/test.log
 grep -q '^PASS' dist/test.log
+if grep -q "SCRIPT ERROR:" dist/test.log; then exit 1; fi
 "$GODOT" --headless --export-release Android "$PWD/dist/base.apk" > dist/log 2>&1 || { tail -30 dist/log; exit 1; }
 platform=$ANDROID_HOME/platforms/android-35/android.jar
 javac --release 11 -cp "$platform" -d dist/classes tools/Updater.java

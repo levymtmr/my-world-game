@@ -1,8 +1,7 @@
-## Campanhas e lojas
+## Casas mobiliadas, campanhas e lojas
 
-- Use **Nova campanha** para explorar um terreno diferente com inventário, moradores e progresso independentes. Sua partida anterior aparece como **Campanha 1**.
-- **Continuar** retoma a última campanha. Em **Minhas campanhas**, escolha ou renomeie um mundo.
-- Ao falar com Marck, escolha uma obra na oficina. Confira o custo e confirme para construir. A serraria pronta permite retirar a madeira no mesmo painel.
-- Maria oferece a troca de pedra por frutos quando o mercado está pronto. Use **Conversar** para voltar ao chat de qualquer lojista.
+Casas de Marck, inclusive as existentes, recebem porta, cama e luz. O quartel também ganha porta. Mire e toque na ação exibida, pressione Y ou use F. Durma entre 19h e 5h para acordar às 6h e recuperar até 30 de vida.
 
-Instale pelo botão Atualizar para preservar suas partidas locais.
+Para equipar seu próprio abrigo, mire no chão e abra Mochila → Fabricar. Você pode instalar portas, camas e tochas. A instalação é permanente.
+
+Esta versão inclui as campanhas independentes e as lojas de Marck e Maria da versão 0.5.0. Atualize sem desinstalar para preservar seus mundos.
