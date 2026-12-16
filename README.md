@@ -2,7 +2,7 @@
 
 Aventura original em primeira pessoa para Android ARM64, feita em Godot 4.5.1 com Vulkan Mobile. [Baixar o APK da última versão](https://github.com/levymtmr/my-world-game/releases/latest/download/Vale.apk).
 
-Explore um vale de 48 × 48 blocos e reúna cinco âmbares. Segure Minerar mirando no bloco. Toque na barra inferior para escolher o material e use Colocar para construir. Os frutos vermelhos nas árvores são comida. Com a barra de alimentação acima de 65%, a vida se recupera. Quedas altas causam dano. Se morrer, você volta com os itens.
+Explore um vale de 48 × 48 blocos e funde uma vila com Lia. Segure Minerar mirando no bloco. Toque na barra inferior para escolher o material e use Colocar para construir. Os frutos vermelhos nas árvores são comida. Com a barra de alimentação acima de 65%, a vida se recupera. Quedas altas causam dano. Se morrer, você volta com os itens.
 
 | Ação | Tela | Controle | Computador |
 |---|---|---|---|
@@ -30,8 +30,12 @@ Para Android use os templates oficiais 4.5.1, JDK 21, SDK Android 35 e build-too
 
 A versão inicial tem um mundo finito, uma partida local e controles padronizados. A instalação e o mapeamento precisam ser validados em hardware Android.
 
-## Lia e a mineração na versão 0.2.0
+## Os dois fundadores • 0.3.0
 
-Lia está perto do início da partida. Fale com ela por toque, Y ou F. O diálogo pausa a simulação. Use palavras digitadas ou respostas rápidas (direcional, A para escolher e B para fechar). Experimente `oi`, `nome`, `missão`, `âmbar`, `comida`, `entregar` e `tchau`. A troca consome um âmbar e rende três frutos uma única vez por mundo.
+Fale com Lia perto do início da partida. Toque em Falar com Lia ou pressione Y ou F. Digite frases em português. Enter ou Enviar envia a mensagem. No controle, A abre a edição, X envia, o direcional vertical percorre o histórico e B fecha. O teclado virtual depende do Android. Durante a conversa, a simulação fica pausada.
 
-O RT atua sobre um bloco por aperto. Mantenha pressionado até o golpe terminar, solte e pressione de novo para o bloco seguinte. O toque permite mineração contínua.
+O diálogo local usa regras, memória de assunto e dados do mundo. A conversa fica no aparelho, limitada a 60 mensagens. Experimente “Me chamo Sol”, “Quero fundar uma vila chamada Pedra Azul”, “Você tem uma missão?”, “Onde?”, “Trouxe o âmbar”, “Guarde um fruto”, “Quem é Vargo?” e “Como estão meus atributos?”. Responda sim ou não às propostas. O nome do povoado e a decisão diplomática ficam gravados nesse mundo.
+
+Uma refeição a cada três minutos de jogo consome um fruto da despensa e recupera 22 de energia. Se faltar, a sequência de refeições volta a zero e o jogador perde 12 de energia. A população atual é fixa em dois. Nara e Vargo fazem parte da narrativa. Magia, combate, crescimento populacional, épocas e automação ainda não são sistemas jogáveis.
+
+A cada dez blocos minerados ou colocados, o atributo correspondente aumenta até o nível cinco. Mineração acelera a extração e construção reduz o custo de deslocamento. O gatilho RT minera um bloco por aperto e segurar o botão da tela permite minerar continuamente.

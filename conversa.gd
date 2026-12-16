@@ -1,9 +1,8 @@
 extends Node2D
 var hud
 var entry = LineEdit.new()
-var reply = Label.new()
-var selected = 0
-var options = []
+var reply = RichTextLabel.new()
+var height = 322.0
 var saved_angles = Vector2.ZERO
 var prompt = Rect2()
 
@@ -12,11 +11,13 @@ func _ready():
 	hide()
 	add_child(reply)
 	reply.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	reply.add_theme_font_size_override("font_size",21)
+	reply.add_theme_font_size_override("normal_font_size",21)
+	reply.scroll_following = true
+	reply.add_theme_constant_override("line_separation",4)
 	reply.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(entry)
-	entry.placeholder_text = "Digite uma palavra…"
-	entry.max_length = 50
+	entry.placeholder_text = "Escreva para Lia…"
+	entry.max_length = 180
 	entry.add_theme_font_size_override("font_size",21)
 	entry.text_submitted.connect(send)
 	entry.focus_mode = Control.FOCUS_CLICK
@@ -26,11 +27,12 @@ func _process(_dt):
 	prompt = Rect2(hud.s.x*.5-145, hud.s.y-219,290,65)
 	if !visible: return
 	var keyboard = DisplayServer.virtual_keyboard_get_height()/get_viewport().get_final_transform().get_scale().y if OS.has_feature("mobile") else 0.0
-	position = Vector2(hud.s.x*.5-415,maxf(6,hud.s.y-294-keyboard))
-	reply.position = Vector2(26,48)
-	reply.size = Vector2(780,67)
-	entry.position = Vector2(24,192)
-	entry.size = Vector2(633,56)
+	height = clampf(hud.s.y-keyboard-22,155,322)
+	position = Vector2(hud.s.x*.5-450,maxf(4,hud.s.y-height-12-keyboard))
+	reply.position = Vector2(24,55)
+	reply.size = Vector2(852,height-145)
+	entry.position = Vector2(24,height-72)
+	entry.size = Vector2(700,56)
 	queue_redraw()
 
 func open():
@@ -45,13 +47,16 @@ func open():
 	g.outline.hide()
 	g.guide.marker.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	selected = 0
 	show()
-	send("oi")
+	if g.guide.state.history.is_empty():
+		g.guide.state.history.append(["Lia","Somos só nós dois neste vale. Eu sou Lia. Como devo chamar você? Pode dizer ‘me chamo…’ ou me contar seus planos."])
+	refresh()
+	if !OS.has_feature("mobile"): focus_chat()
 
 func close():
 	if !visible: return
 	hide()
+	entry.clear()
 	entry.release_focus()
 	if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
 	var g = hud.game
@@ -61,58 +66,76 @@ func close():
 	g.clear_actions()
 	if !OS.has_feature("mobile"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func send(word):
+func focus_chat():
+	entry.grab_focus()
+	entry.edit()
+	if OS.has_feature("mobile"):
+		DisplayServer.virtual_keyboard_show(entry.text,entry.get_global_rect(),DisplayServer.KEYBOARD_TYPE_DEFAULT,180)
+
+func refresh():
+	reply.clear()
+	for line in hud.game.guide.state.history:
+		reply.push_color(hud.MINT if line[0]=="Lia" else hud.GOLD)
+		reply.add_text(line[0]+"   ")
+		reply.pop()
+		reply.add_text(line[1]+"\n")
+	call_deferred("bottom")
+
+func bottom():
+	reply.get_v_scroll_bar().value = reply.get_v_scroll_bar().max_value
+
+func send(raw):
+	var word = raw.strip_edges().left(180)
+	if word=="": return
 	entry.clear()
-	entry.release_focus()
-	if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
-	if word.strip_edges().to_lower() in ["tchau","bye","/bye","sair"]:
+	if word.to_lower() in ["tchau","bye","/bye","sair"]:
 		close()
 		return
-	reply.text = hud.game.guide.respond(word)
-	options = ["Entregar" if hud.game.guide.quest==1 else "Missão","Âmbar","Comida","Nome","Tchau"]
-	if options[0]=="Entregar" and word.to_lower() in ["missão","missao","job","quest","/missao"]:
-		selected = 1
+	var guide = hud.game.guide
+	var history = guide.state.history
+	history.append(["Você",word])
+	history.append(["Lia",guide.respond(word)])
+	while history.size()>60: history.pop_front()
+	refresh()
+	hud.game.save()
+	if !OS.has_feature("mobile"): focus_chat()
+	else:
+		entry.release_focus()
+		DisplayServer.virtual_keyboard_hide()
 
 func handle(e):
+	var scroll = reply.get_v_scroll_bar()
+	if e is InputEventScreenDrag and reply.get_rect().has_point(e.position-position):
+		scroll.value-=e.relative.y
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed:
+		if e is InputEventMouseButton:
+			if e.button_index==4: scroll.value-=65
+			if e.button_index==5: scroll.value+=65
+			if e.button_index!=1: return
 		var p = e.position-position
-		if e is InputEventScreenTouch and entry.get_rect().has_point(p):
-			entry.grab_focus()
-			entry.edit()
-			if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_show(entry.text,entry.get_global_rect(),DisplayServer.KEYBOARD_TYPE_DEFAULT,50)
-			return
-		for i in options.size():
-			if chip(i).has_point(p): send(options[i])
-		if Rect2(670,192,136,56).has_point(p): send(entry.text)
+		if entry.get_rect().has_point(p): focus_chat()
+		elif Rect2(738,height-72,138,56).has_point(p): send(entry.text)
+		elif Rect2(790,0,110,54).has_point(p): close()
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
 		close()
-		return
-	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_B,JOY_BUTTON_START]:
-		close()
-		return
 	if e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
-			JOY_BUTTON_DPAD_LEFT: selected = posmod(selected-1,5)
-			JOY_BUTTON_DPAD_RIGHT: selected = (selected+1)%5
-			JOY_BUTTON_A: send(options[selected])
-		return
-	if entry.has_focus() and e is InputEventKey: return
-	if e.is_action_pressed("ui_left"): selected = posmod(selected-1,5)
-	if e.is_action_pressed("ui_right"): selected = (selected+1)%5
-	if e.is_action_pressed("ui_accept"): send(options[selected])
-
-func chip(i):
-	return Rect2(24+158*i,124,150,55)
+			JOY_BUTTON_B,JOY_BUTTON_START: close()
+			JOY_BUTTON_A: focus_chat()
+			JOY_BUTTON_X: send(entry.text)
+			JOY_BUTTON_DPAD_UP: scroll.value-=70
+			JOY_BUTTON_DPAD_DOWN: scroll.value+=70
 
 func _draw():
-	hud_panel(Rect2(0,0,830,268),Color("102635fa"))
-	text_at(Vector2(26,36),"LIA   •   GUIA DO VALE",20,hud.MINT,false)
-	for i in options.size():
-		var r = chip(i)
-		hud_panel(r,hud.GOLD if selected==i else Color("294757"))
-		text_at(r.get_center()+Vector2(0,7),options[i],20,hud.INK if selected==i else Color.WHITE,true)
-	hud_panel(Rect2(670,192,136,56),hud.MINT)
-	text_at(Vector2(738,227),"Enviar",20,hud.INK,true)
+	hud_panel(Rect2(0,0,900,height),Color("0c2131f7"))
+	text_at(Vector2(24,34),"Lia   •   Cofundadora",21,hud.MINT,false)
+	var state = hud.game.guide.state
+	var title = state.village if state.village!="" else "Vale sem nome"
+	text_at(Vector2(500,34),title+"   /   2 habitantes",17,Color("c2d4df"),true)
+	text_at(Vector2(842,34),"Fechar",19,hud.GOLD,true)
+	draw_line(Vector2(24,46),Vector2(876,46),Color("355260"),1)
+	hud_panel(Rect2(738,height-72,138,56),hud.MINT)
+	text_at(Vector2(807,height-37),"Enviar",20,hud.INK,true)
 
 func hud_panel(r,c):
 	var style = StyleBoxFlat.new()

@@ -111,6 +111,7 @@ func _ready():
 			time = data.time
 			started = true
 			guide.quest = data.get("lia",0)
+			guide.state.merge(data.get("realm",{}),true)
 	add_child(world)
 	world.generate()
 	guide.game = self
@@ -128,7 +129,8 @@ func save():
 	if !started: return
 	var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
 	if f:
-		f.store_var({"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":player.rotation.y,"pitch":cam.rotation.x,"bag":bag,"hp":hp,"food":food,"time":time})
+		var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
+		f.store_var({"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"hp":hp,"food":food,"time":time})
 		f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))
 
@@ -224,6 +226,7 @@ func _input(e):
 		return
 	if guide.nearby:
 		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
+			get_viewport().set_input_as_handled()
 			hud.chat.open()
 			return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag: hud.touch(e)
@@ -248,6 +251,7 @@ func _input(e):
 func _physics_process(dt):
 	if !playing or hud.chat.visible: return
 	time += dt
+	guide.tick(dt)
 	timer -= dt
 	autosave += dt
 	if autosave>15:
@@ -271,7 +275,7 @@ func _physics_process(dt):
 	player.position.x = clampf(player.position.x,.35,47.65)
 	player.position.z = clampf(player.position.z,.35,47.65)
 	if player.is_on_floor() and fall < -13: hp -= (-fall-13)*6
-	food = maxf(0,food-dt*(.22+.18*move.length()))
+	food = maxf(0,food-dt*(.22+.18*move.length()*(1-.1*guide.building_level())))
 	if food<=0: hp -= dt*3
 	elif food>65: hp = minf(100,hp+dt*2)
 	if hp<=0 or player.position.y< -4:
@@ -324,16 +328,18 @@ func interact(dt,mining,building):
 		elif adjacent.x>=0 and adjacent.z>=0 and adjacent.x<48 and adjacent.z<48 and adjacent.y<32 and adjacent.y>0 and !guide_cell(adjacent) and !world.blocks.has(adjacent) and !AABB(player.position-Vector3(.3,0,.3),Vector3(.6,1.8,.6)).intersects(AABB(Vector3(adjacent),Vector3.ONE)):
 			world.edit(adjacent,slot)
 			bag[slot]-=1
+			guide.state.built+=1
 			chime(175)
 	elif mining and id and id!=7 and !guide_cell(p):
-		progress += dt/[1,.35,.72,.55,.22,.9,.35,1,.18][id]
+		progress += dt*(1+.08*guide.mining_level())/[1,.35,.72,.55,.22,.9,.35,1,.18][id]
 		if progress>=1:
 			rt_window = 0
 			world.edit(p,0)
 			var item = 1 if id==6 else (6 if id==8 else id)
 			bag[item]+=1
+			guide.state.mined+=1
 			chime(880 if id==5 else 260)
-			if id==5 and bag[5]==5: tell("Cinco âmbares! O vale é seu.")
+			if id==5 and bag[5]==1: tell("Âmbar encontrado • Converse com Lia")
 			progress = 0
 
 func guide_cell(p):

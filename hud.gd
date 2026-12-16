@@ -110,7 +110,7 @@ func _draw():
 		var y = s.y*.5
 		label_at(Vector2(96,y-209),"VALE  DE",26,MINT)
 		label_at(Vector2(91,y-130),"ÂMBAR",78,GOLD)
-		label_at(Vector2(96,y-88),"Explore o vale e colete 5 âmbares",20)
+		label_at(Vector2(96,y-88),"Funde seu povoado com Lia",20)
 		for i in 3:
 			var r = menu_rects[i]
 			panel(r,GOLD if selected==i else Color("284655"))
@@ -139,7 +139,8 @@ func _draw():
 		var value = game.food if i else game.hp
 		if value>0: panel(Rect2(150,y-7,1.88*value,14),GOLD if i else Color("ff7869"),6)
 	panel(Rect2(s.x*.5-98,34,196,48),INK)
-	label_at(Vector2(s.x*.5,66),"Âmbar   %d / 5"%game.bag[5],21,GOLD,true)
+	var realm = game.guide.state
+	label_at(Vector2(s.x*.5,66),"Despensa   %d"%realm.stock if realm.village!="" else "Fale com Lia",21,GOLD,true)
 	panel(Rect2(s.x-132,32,72,72),INK)
 	for x in [s.x-108,s.x-91]: draw_rect(Rect2(x,53,8,30),Color.WHITE)
 	var mid = s*.5

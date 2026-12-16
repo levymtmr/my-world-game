@@ -1,7 +1,7 @@
-## Lia e a lanterna da trilha
+## Os dois fundadores
 
-Encontre Lia perto do ponto inicial. Toque em **Falar com Lia**, pressione Y no controle ou F no teclado. Escolha uma palavra ou digite um comando como `oi`, `missão`, `âmbar`, `comida`, `entregar` ou `tchau`. No controle, use esquerda e direita, A para escolher e B para sair.
+Abra a conversa com Lia e escreva frases em português. Tente “Me chamo Sol”, “Vamos fundar uma vila chamada Pedra Azul?” e “Como está a despensa?”. As últimas 60 mensagens ficam no mundo salvo. O diálogo funciona offline por regras e contexto.
 
-A picareta agora recua, golpeia e volta ao repouso. Segure RT até quebrar um bloco e solte para rearmar o gatilho. Soltar antes cancela. O toque mantém a mineração contínua.
+A vila partilha uma refeição a cada três minutos de jogo ativo. Peça para guardar um fruto e confirme. Ajudar Lia a acender a lanterna abre uma decisão sobre os barqueiros de Nara e o senhor das Cinzas. Mineração e construção evoluem com a prática.
 
-O mundo da versão 0.1.0 é preservado. Use **Atualizar** no menu do jogo.
+Atualize pelo menu para continuar no mesmo mundo.

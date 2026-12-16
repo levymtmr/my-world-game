@@ -45,22 +45,42 @@ func run():
 	game._input(talk)
 	var chat = game.hud.chat
 	assert(chat.visible)
-	var choose = InputEventJoypadButton.new()
-	choose.button_index = JOY_BUTTON_A
-	choose.pressed = true
-	game._input(choose)
+	var realm = game.guide.state
+	chat.entry.text="Oi Lia, me chamo Sol"
+	chat.entry.text_submitted.emit(chat.entry.text)
+	assert(realm.leader=="Sol")
+	chat.send("sim")
+	assert(realm.pending=="name")
+	chat.send("Pedra Azul")
+	assert(realm.village=="Pedra Azul")
+	chat.send("Lia, tem alguma missão para mim?")
 	assert(game.guide.quest==1)
+	chat.send("Onde?")
+	assert(realm.history.back()[1].contains("dourados"))
+	chat.send("Trouxe o âmbar para a lanterna")
+	chat.send("não")
+	assert(game.bag[5]==1)
+	chat.send("Quero entregar o âmbar")
+	chat.send("sim")
+	chat.send("entregar")
+	assert(game.guide.quest==2 and game.bag[6]==3 and game.bag[5]==0)
+	chat.send("Podemos guardar um fruto?")
+	chat.send("sim")
+	assert(realm.stock==1 and game.bag[6]==2)
+	game.guide.tick(180)
+	assert(realm.stock==0 and realm.days==1)
+	chat.send("Quem é Vargo?")
+	chat.send("E os barqueiros de Nara?")
 	if render:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://dist/lia.png")
-	var tap = InputEventScreenTouch.new()
-	tap.pressed = true
-	tap.position = chat.position+chat.chip(0).get_center()
-	game._input(tap)
-	assert(game.guide.quest==2)
-	chat.send("entregar")
-	assert(game.guide.quest==2 and game.bag[6]==3 and game.bag[5]==0)
+		root.get_texture().get_image().save_png("res://dist/chat.png")
+	chat.send("Vamos fazer uma aliança com Nara")
+	chat.send("sim")
+	assert(realm.stock==3 and realm.pact!="")
+	chat.send("aliança")
+	chat.send("sim")
+	assert(realm.stock==3)
 	chat.send("bye")
 	assert(!chat.visible)
 	game.bag[5]=1
@@ -94,5 +114,6 @@ func run():
 	var next = load("res://main.tscn").instantiate()
 	root.add_child(next)
 	assert(next.world.changes==game.world.changes and next.started and next.guide.quest==2)
+	assert(next.guide.state==realm)
 	print("PASS")
 	quit()
