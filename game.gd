@@ -12,6 +12,9 @@ var outline = Node3D.new()
 var sun = DirectionalLight3D.new()
 var bag = [0,0,0,0,0,0,0]
 var slot = 1
+var bar = [1,2,3,4,5]
+var reserve = [0,0,0,0,0,0,0]
+var pack = preload("res://mochila.gd").new()
 var hp = 100.0
 var food = 90.0
 var time = 0.0
@@ -111,6 +114,9 @@ func _ready():
 			player.rotation.y = data.yaw
 			cam.rotation.x = data.pitch
 			bag = data.bag
+			bar = data.get("bar",bar)
+			reserve = data.get("reserve",reserve)
+			slot = data.get("slot",1)
 			hp = data.hp
 			food = data.food
 			time = data.time
@@ -142,7 +148,7 @@ func save():
 	var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
 	if f:
 		var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-		f.store_var({"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"hp":hp,"food":food,"time":time})
+		f.store_var({"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time})
 		f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))
 
@@ -163,6 +169,7 @@ func clear_actions():
 
 func menu(open):
 	hud.chat.close()
+	pack.active=false
 	playing = !open
 	if open: vista.make_current()
 	else: cam.make_current()
@@ -175,6 +182,9 @@ func menu(open):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func _notification(what):
+	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and pack.active:
+		pack.toggle(self)
+		return
 	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and hud.chat.visible:
 		hud.chat.close()
 		return
@@ -224,12 +234,18 @@ func _input(e):
 			rt_window = 0
 		elif e.axis_value>=.7 and !trigger_down:
 			trigger_down = true
-			if playing and !hud.chat.visible: rt_window = 1.1
+			if playing and !hud.chat.visible and !pack.active: rt_window = 1.1
 		return
 	if hud.chat.visible:
 		hud.chat.handle(e)
 		return
 	if e is InputEventKey and e.echo: return
+	if pack.active:
+		pack.handle(self,e)
+		return
+	if playing and ((e is InputEventKey and e.pressed and e.keycode in [KEY_I,KEY_TAB]) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_BACK) or (e is InputEventScreenTouch and e.pressed and pack.OPEN.has_point(e.position))):
+		pack.toggle(self)
+		return
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
 		menu(playing)
 		return
@@ -247,23 +263,23 @@ func _input(e):
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: look(e.relative*.003)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==2: place = true
-		if e.button_index==4: slot = (slot+3)%5+1
-		if e.button_index==5: slot = slot%5+1
+		if e.button_index==4: slot = bar[posmod(bar.find(slot)-1,5)]
+		if e.button_index==5: slot = bar[(bar.find(slot)+1)%5]
 	if e is InputEventKey and e.pressed:
 		if e.keycode==KEY_SPACE: jump = true
 		if e.keycode==KEY_E: eat()
 		if e.keycode==KEY_Q: cycle.pending=true
-		if e.keycode>=KEY_1 and e.keycode<=KEY_5: slot = e.keycode-KEY_1+1
+		if e.keycode>=KEY_1 and e.keycode<=KEY_5: slot = bar[e.keycode-KEY_1]
 	if e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
 			JOY_BUTTON_A: jump = true
 			JOY_BUTTON_X: eat()
 			JOY_BUTTON_B: cycle.pending=true
-			JOY_BUTTON_LEFT_SHOULDER: slot = (slot+3)%5+1
-			JOY_BUTTON_RIGHT_SHOULDER: slot = slot%5+1
+			JOY_BUTTON_LEFT_SHOULDER: slot = bar[posmod(bar.find(slot)-1,5)]
+			JOY_BUTTON_RIGHT_SHOULDER: slot = bar[(bar.find(slot)+1)%5]
 
 func _physics_process(dt):
-	if !playing or hud.chat.visible: return
+	if !playing or hud.chat.visible or pack.active: return
 	time += dt
 	guide.tick(dt)
 	village.tick(dt)

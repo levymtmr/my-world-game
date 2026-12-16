@@ -60,3 +60,17 @@ O personagem começa solteiro. Marck e Maria são casados. Sua filha Sara e Lia 
 ## Noite
 
 Um ciclo dura cinco minutos de jogo ativo. Das 19h às 5h, duas sombras aladas e um vulto mais lento perseguem o jogador. O clarão dispersa criaturas a menos de seis blocos e recarrega em cinco segundos. Use o botão da tela, B ou Q. A missão da lanterna cria uma área segura ao redor de Lia. O horário é salvo. As criaturas são recriadas ao carregar uma partida noturna.
+
+## Mochila • 0.4.1
+
+A mochila pausa a simulação. O painel mostra seis tipos de recursos e as suas reservas pessoais. Materiais reservados não contam para trocas, obras, alimentação ou chegadas. A despensa da vila continua separada. A ordem da barra, o bloco equipado e as reservas ficam no salvamento do mundo.
+
+| Ação | Tela | Controle | Teclado |
+|---|---|---|---|
+| Abrir | Mochila | View / Select | I ou Tab |
+| Escolher | Cartão do item | Direcional | Setas |
+| Equipar ou comer | Equipar bloco ou Comer fruto | A | Enter |
+| Reservar uma unidade | Reservar 1 | X | R |
+| Liberar uma unidade | Liberar 1 | Y | L |
+| Mover na barra | Setas da barra | LB e RB | Q e E |
+| Fechar | Fechar | B | Esc |

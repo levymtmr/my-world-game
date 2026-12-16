@@ -3,7 +3,7 @@ extends Node2D
 const INK = Color("102635ed")
 const GOLD = Color("ffcc65")
 const MINT = Color("75f1cc")
-const NAMES = ["","Terra","Pedra","Tronco","Folhas","Âmbar"]
+const NAMES = ["","Terra","Pedra","Tronco","Folhas","Âmbar","Fruto"]
 var chat = preload("res://conversa.gd").new()
 var game
 var motion = Vector2.ZERO
@@ -71,7 +71,7 @@ func touch(e):
 		return
 	for i in 5:
 		if slots[i].has_point(e.position):
-			game.slot = i+1
+			game.slot = game.bar[i]
 			return
 	for key in buttons:
 		if key=="Clarão" and !game.cycle.dark: continue
@@ -130,6 +130,11 @@ func _draw():
 			label_at(Vector2(x+26,s.y-72),"LB / RB trocar bloco    Start pausar",17)
 		return
 	if chat.visible: return
+	if game.pack.active:
+		game.pack.draw(self)
+		return
+	panel(game.pack.OPEN,INK)
+	label_at(game.pack.OPEN.get_center()+Vector2(0,7),"Mochila  •  I / View",20,MINT,true)
 	if game.bonds.remaining>0:
 		panel(Rect2(s.x*.5-440,150,880,50),INK)
 		label_at(Vector2(s.x*.5,183),game.bonds.caption,19,MINT,true)
@@ -165,10 +170,10 @@ func _draw():
 	if game.timer>0: label_at(Vector2(mid.x,131),game.message,24,GOLD,true)
 	for i in 5:
 		var r = slots[i]
-		panel(r,GOLD if game.slot==i+1 else INK)
+		panel(r,GOLD if game.slot==game.bar[i] else INK)
 		panel(r.grow(-5),INK,10)
-		draw_rect(Rect2(r.position+Vector2(13,12),Vector2(34,34)),Color(game.world.COLORS[i+1]))
-		label_at(r.position+Vector2(49,63),str(game.bag[i+1]),19,Color.WHITE,true)
+		game.pack.icon(self,game.bar[i],r.position+Vector2(32,29),20)
+		label_at(r.position+Vector2(49,63),str(game.bag[game.bar[i]]),19,Color.WHITE,true)
 	label_at(Vector2(mid.x,s.y-118),NAMES[game.slot],19,Color.WHITE,true)
 	if OS.has_feature("mobile") or !fingers.is_empty() or OS.has_feature("editor"):
 		draw_circle(joy,101,Color("10263577"))

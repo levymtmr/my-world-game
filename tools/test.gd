@@ -243,6 +243,55 @@ func run():
 	await physics_frame
 	await physics_frame
 	assert(!cycle.dark and cycle.enemies.is_empty())
+	var inv = game.pack
+	var btn = InputEventJoypadButton.new()
+	btn.pressed=true
+	btn.button_index=JOY_BUTTON_BACK
+	game._input(btn)
+	assert(inv.active)
+	var before=game.time
+	await physics_frame
+	await physics_frame
+	assert(game.time==before)
+	var tap=InputEventScreenTouch.new()
+	tap.pressed=true
+	tap.position=inv.origin(game.hud)+inv.card(3).get_center()
+	game._input(tap)
+	assert(inv.item==3)
+	var logs=game.bag[3]
+	btn.button_index=JOY_BUTTON_X
+	game._input(btn)
+	assert(game.reserve[3]==1 and game.bag[3]==logs-1)
+	btn.button_index=JOY_BUTTON_Y
+	game._input(btn)
+	game._input(btn)
+	assert(game.reserve[3]==0 and game.bag[3]==logs)
+	tap.position=inv.origin(game.hud)+inv.STORE.get_center()
+	game._input(tap)
+	btn.button_index=JOY_BUTTON_LEFT_SHOULDER
+	game._input(btn)
+	assert(game.bar==[1,3,2,4,5])
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/mochila.png")
+	btn.button_index=JOY_BUTTON_A
+	game._input(btn)
+	assert(!inv.active and game.slot==3)
+	tap.position=inv.OPEN.get_center()
+	game._input(tap)
+	assert(inv.active)
+	tap.position=inv.origin(game.hud)+inv.card(6).get_center()
+	game._input(tap)
+	game.food=45
+	tap.position=inv.origin(game.hud)+inv.USE.get_center()
+	game._input(tap)
+	assert(game.food==83 and game.bag[6]==1)
+	var key=InputEventKey.new()
+	key.keycode=KEY_I
+	key.pressed=true
+	game._input(key)
+	assert(!inv.active)
 	if render:
 		game.vista.make_current()
 		game.vista.position=Vector3(24,26,49)
@@ -256,6 +305,7 @@ func run():
 	root.add_child(next)
 	assert(next.world.changes==game.world.changes and next.started and next.guide.quest==2)
 	assert(next.guide.state==realm)
+	assert(next.bar==game.bar and next.bag==game.bag and next.reserve[3]==1 and next.slot==3)
 	assert(next.people.size()==4)
 	assert(next.bonds.state.partner=="Sara")
 	next.people[3].respond("terminar namoro")
