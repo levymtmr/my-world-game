@@ -1,6 +1,11 @@
 extends Node3D
 
-const SAVE = "user://vale1.dat"
+const Campaigns = preload("res://campanhas.gd")
+var campaign_id=0
+var campaign_title=""
+var launch=false
+var switching=false
+var save_failed=false
 const SPAWN = Vector3(24.5,9.1,28.5)
 var world = preload("res://valley.gd").new()
 var hud = preload("res://hud.gd").new()
@@ -106,9 +111,15 @@ func _ready():
 				var size = Vector3.ONE*.014
 				size[i] = 1.014
 				box(outline,p,size,"fff4bd")
-	if FileAccess.file_exists(SAVE):
-		var data = FileAccess.open(SAVE,FileAccess.READ).get_var()
-		if data is Dictionary and data.has("changes"):
+	if campaign_id==0:
+		var rows=Campaigns.list_all()
+		campaign_id=rows[0].id if !rows.is_empty() else Campaigns.free_id()
+	if campaign_title=="": campaign_title="Campanha %d"%campaign_id
+	if FileAccess.file_exists(Campaigns.path(campaign_id)):
+		var data=Campaigns.read(campaign_id)
+		if data!=null:
+			campaign_title=data.get("title",campaign_title)
+			world.world_seed=data.get("world_seed",731)
 			world.changes = data.changes
 			player.position = data.pos
 			player.rotation.y = data.yaw
@@ -141,16 +152,47 @@ func _ready():
 	add_child(cycle)
 	hud.game = self
 	add_child(hud)
-	menu(true)
+	menu(!launch)
+	if launch: save()
+
+func switch_campaign(id,title=""):
+	if switching: return
+	if started and save_failed and !save(): return
+	if title=="" and Campaigns.read(id)==null:
+		hud.status="Não foi possível carregar essa campanha."
+		return
+	if title!="" and FileAccess.file_exists(Campaigns.path(id)):
+		hud.status="Esse mundo já existe."
+		return
+	switching=true
+	_replace_world.call_deferred(id,title)
+
+func _replace_world(id,title):
+	var next=load("res://main.tscn").instantiate()
+	next.campaign_id=id
+	next.campaign_title=title
+	next.launch=true
+	if title!="": next.world.world_seed=randi_range(1000,2000000000)
+	var tree=get_tree()
+	var parent=get_parent()
+	var current=tree.current_scene==self
+	parent.remove_child(self)
+	parent.add_child(next)
+	if current: tree.current_scene=next
+	queue_free()
 
 func save():
-	if !started: return
-	var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
-	if f:
-		var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-		f.store_var({"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time})
-		f.close()
-		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))
+	if !started: return true
+	var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
+	var data={"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
+	data.title=campaign_title
+	data.world_seed=world.world_seed
+	data.saved_at=Time.get_unix_time_from_system()
+	save_failed=!Campaigns.write(campaign_id,data)
+	if save_failed:
+		hud.status="Falha ao salvar. Verifique o espaço disponível."
+		tell(hud.status)
+	return !save_failed
 
 func controller_changed(id,connected):
 	if id==device or connected:
@@ -168,13 +210,16 @@ func clear_actions():
 	hud.reset()
 
 func menu(open):
+	var was_playing=playing
 	hud.chat.close()
 	pack.active=false
 	playing = !open
 	if open: vista.make_current()
 	else: cam.make_current()
-	if open: save()
-	else: started = true
+	if open:
+		if was_playing: save()
+		hud.home()
+	else: started=true
 	clear_actions()
 	pick.visible = playing
 	outline.hide()
@@ -182,6 +227,9 @@ func menu(open):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func _notification(what):
+	if is_node_ready() and !playing and what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		hud.back()
+		return
 	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and pack.active:
 		pack.toggle(self)
 		return
@@ -222,6 +270,7 @@ func stick(axis):
 	return v.normalized()*clampf((v.length()-.18)/.82,0,1)
 
 func _input(e):
+	if switching: return
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 		if device!=e.device:
 			rt_window = 0
@@ -246,11 +295,11 @@ func _input(e):
 	if playing and ((e is InputEventKey and e.pressed and e.keycode in [KEY_I,KEY_TAB]) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_BACK) or (e is InputEventScreenTouch and e.pressed and pack.OPEN.has_point(e.position))):
 		pack.toggle(self)
 		return
-	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
-		menu(playing)
-		return
 	if !playing:
 		hud.menu_input(e)
+		return
+	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
+		menu(true)
 		return
 	if speaker!=null:
 		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):

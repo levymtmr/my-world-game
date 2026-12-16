@@ -150,6 +150,7 @@ func run():
 	var sara = game.people[3]
 	game.hud.reset()
 	game.player.position=game.SPAWN
+	assert(marck.respond("casa").contains("Faltam"))
 	for person in [marck,maria,sara]:
 		var dir = person.position-game.player.position
 		game.player.rotation.y=atan2(-dir.x,-dir.z)
@@ -159,29 +160,49 @@ func run():
 		assert(game.speaker==person)
 		game._input(talk)
 		assert(chat.visible and chat.npc==person)
-		chat.send("catálogo" if person==marck else "família")
+		if person==marck:
+			assert(chat.shop.active)
+			chat.shop.buy(chat)
+			assert(!chat.shop.confirming)
+			game.bag[2]=30
+			game.bag[3]=30
+			chat.shop.note=""
+			if render:
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("res://dist/marck.png")
+			var button=InputEventJoypadButton.new()
+			button.pressed=true
+			button.button_index=JOY_BUTTON_A
+			game._input(button)
+			assert(chat.shop.confirming)
+			button.button_index=JOY_BUTTON_B
+			game._input(button)
+			assert(!chat.shop.confirming and game.village.data.lots.is_empty())
+			var touch=InputEventScreenTouch.new()
+			touch.pressed=true
+			for i in 4:
+				touch.position=chat.position+chat.shop.card(i).get_center()
+				game._input(touch)
+				touch.position=chat.position+chat.shop.BUY.get_center()
+				game._input(touch)
+				assert(chat.shop.confirming)
+				game._input(touch)
+				assert(game.village.data.lots.has(chat.shop.offers[i]))
+			assert(game.bag[3]==9 and game.bag[2]==18)
+			game.village.tick(60)
+			chat.shop.selected=1
+			chat.shop.buy(chat)
+			assert(game.bag[3]==10)
+		elif person==maria:
+			assert(chat.shop.active)
+			chat.shop.buy(chat)
+			assert(chat.shop.confirming)
+			chat.shop.buy(chat)
+		if chat.shop.active: chat.shop.chat(chat)
+		chat.send("família")
 		assert(person.state.history.back()[0]==person.who)
-		if render and person==marck:
-			await RenderingServer.frame_post_draw
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://dist/marck.png")
 		chat.close()
-	assert(marck.respond("casa").contains("Faltam"))
-	game.bag[2]=30
-	game.bag[3]=30
-	marck.respond("casa")
-	marck.respond("não")
-	assert(game.village.data.lots.is_empty())
-	for title in game.village.CATALOG:
-		assert(marck.respond(title).contains("sim ou não"))
-		assert(marck.respond("sim").contains("concluída"))
-		assert(game.village.data.lots.has(title))
-	assert(game.bag[3]==9 and game.bag[2]==18)
-	game.village.tick(60)
-	marck.respond("retirar")
-	assert(game.bag[3]==10)
-	maria.respond("trocar")
-	maria.respond("sim")
 	assert(game.bag[2]==17 and game.bag[6]==2)
 	sara.respond("recrutar")
 	sara.respond("sim")
@@ -311,5 +332,51 @@ func run():
 	next.people[3].respond("terminar namoro")
 	assert(next.bonds.status()=="Solteiro")
 	assert(next.village.data==game.village.data and next.village.soldiers.size()==1)
+	# Simulate the previous version's single save, without campaign metadata.
+	var legacy=game.Campaigns.read(1)
+	for field in ["title","world_seed","saved_at"]: legacy.erase(field)
+	assert(game.Campaigns.write(1,legacy))
+	var old_seed=game.world.world_seed
+	var old_bag=game.bag.duplicate()
+	var old_changes=game.world.changes.duplicate()
+	game.queue_free()
+	next.queue_free()
+	await process_frame
+	var old=load("res://main.tscn").instantiate()
+	root.add_child(old)
+	old.set_process_input(false)
+	assert(old.started and old.campaign_title=="Campanha 1" and old.world.world_seed==731)
+	assert(old.bag==old_bag and old.world.changes==old_changes)
+	old.hud.activate(1)
+	assert(old.hud.screen=="form")
+	old.hud.name_box.text="Vale da Lua"
+	old.hud.activate(0)
+	await process_frame
+	await process_frame
+	var fresh=root.get_child(-1)
+	fresh.set_process_input(false)
+	assert(fresh.playing and fresh.campaign_id==2 and fresh.world.world_seed!=old_seed)
+	assert(fresh.bag==[0,0,0,0,0,0,0] and fresh.people.size()==1 and fresh.world.changes.is_empty())
+	fresh.bag[1]=23
+	fresh.menu(true)
+	fresh.hud.show_list()
+	assert(fresh.hud.rows.size()==2 and fresh.hud.rows[0].title=="Vale da Lua")
+	fresh.hud.activate(3)
+	fresh.hud.name_box.text="Primeiro reino"
+	fresh.hud.submit()
+	assert(fresh.hud.rows[1].title=="Primeiro reino")
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/campanhas.png")
+	fresh.hud.activate(2)
+	await process_frame
+	await process_frame
+	var restored=root.get_child(-1)
+	assert(restored.playing and restored.campaign_id==1 and restored.campaign_title=="Primeiro reino")
+	assert(restored.bag==old_bag and restored.people.size()==4 and restored.world.changes==old_changes)
+	assert(restored.Campaigns.read(2).bag[1]==23)
+	restored.menu(true)
+	assert(restored.Campaigns.list_all()[0].id==1)
 	print("PASS")
 	quit()

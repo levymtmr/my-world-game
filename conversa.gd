@@ -1,4 +1,5 @@
 extends Node2D
+var shop=preload("res://loja.gd").new()
 var npc
 var hud
 var entry = LineEdit.new()
@@ -27,6 +28,10 @@ func _ready():
 func _process(_dt):
 	prompt = Rect2(hud.s.x*.5-145, hud.s.y-219,290,65)
 	if !visible: return
+	if shop.active:
+		position=(hud.s-Vector2(1000,602))*.5
+		queue_redraw()
+		return
 	var keyboard = DisplayServer.virtual_keyboard_get_height()/get_viewport().get_final_transform().get_scale().y if OS.has_feature("mobile") else 0.0
 	height = clampf(hud.s.y-keyboard-22,155,322)
 	position = Vector2(hud.s.x*.5-450,maxf(4,hud.s.y-height-12-keyboard))
@@ -54,12 +59,15 @@ func open():
 	show()
 	if npc.state.history.is_empty():
 		npc.state.history.append([npc.who,npc.HELLO[npc.who]])
-	refresh()
-	if !OS.has_feature("mobile"): focus_chat()
+	if npc.who in ["Marck","Maria"]:
+		shop.open(self)
+	else:
+		shop.chat(self)
 
 func close():
 	if !visible: return
 	hide()
+	shop.active=false
 	entry.clear()
 	entry.release_focus()
 	if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
@@ -108,6 +116,13 @@ func send(raw):
 		DisplayServer.virtual_keyboard_hide()
 
 func handle(e):
+	if shop.active:
+		shop.handle(self,e)
+		return
+	if npc.who in ["Marck","Maria"]:
+		if (e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed) and shop.TAB.has_point(e.position-position) or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y:
+			shop.open(self)
+			return
 	var scroll = reply.get_v_scroll_bar()
 	if e is InputEventScreenDrag and reply.get_rect().has_point(e.position-position):
 		scroll.value-=e.relative.y
@@ -131,11 +146,16 @@ func handle(e):
 			JOY_BUTTON_DPAD_DOWN: scroll.value+=70
 
 func _draw():
+	if shop.active:
+		shop.draw(self)
+		return
 	hud_panel(Rect2(0,0,900,height),Color("0c2131f7"))
 	text_at(Vector2(24,34),npc.who+"   •   "+npc.ROLES[npc.who],21,hud.MINT,false)
 	var state = hud.game.guide.state
 	var title = state.village if state.village!="" else "Vale sem nome"
-	text_at(Vector2(500,34),title+"   /   %d habitantes"%(hud.game.people.size()+1+hud.game.village.data.guards),17,Color("c2d4df"),true)
+	if npc.who in ["Marck","Maria"]:
+		text_at(Vector2(716,34),"Loja • Y",19,hud.MINT,true)
+	else: text_at(Vector2(500,34),title+"   /   %d habitantes"%(hud.game.people.size()+1+hud.game.village.data.guards),17,Color("c2d4df"),true)
 	text_at(Vector2(842,34),"Fechar",19,hud.GOLD,true)
 	draw_line(Vector2(24,46),Vector2(876,46),Color("355260"),1)
 	hud_panel(Rect2(738,height-72,138,56),hud.MINT)

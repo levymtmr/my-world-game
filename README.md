@@ -74,3 +74,9 @@ A mochila pausa a simulação. O painel mostra seis tipos de recursos e as suas 
 | Liberar uma unidade | Liberar 1 | Y | L |
 | Mover na barra | Setas da barra | LB e RB | Q e E |
 | Fechar | Fechar | B | Esc |
+
+## Campanhas e lojas • 0.5.0
+
+No menu, escolha Nova campanha e aceite o nome sugerido ou edite o campo. Cada mundo novo tem uma semente própria. A partida da versão anterior mantém o arquivo vale1.dat e o terreno original. Outros mundos usam arquivos separados. Minhas campanhas exibe quatro por página e permite abrir ou renomear cada uma. Continuar retoma a campanha mais recente. O jogo salva ao pausar e a cada 15 segundos de partida.
+
+Marck e Maria abrem lojas. Toque no cartão ou use o direcional. Selecione a ação e confirme com outro toque, A ou Enter. Cancele com B ou Esc. Itens reservados não são gastos. A oficina mostra as obras concluídas e permite retirar a produção da serraria. Para conversar, use o botão Conversar, X ou C. Para voltar à loja, toque em Loja ou pressione Y.

@@ -4,6 +4,7 @@ const SIZE = 48
 const WIDTH = 12
 const DIRS = [Vector3i.UP,Vector3i.DOWN,Vector3i.RIGHT,Vector3i.LEFT,Vector3i.FORWARD,Vector3i.BACK]
 const COLORS = ["000000","b7744b","778395","aa6339","258563","ff9e26","a1cf52","393949","ff5650"]
+var world_seed = 731
 var blocks = {}
 var changes = {}
 var chunks = {}
@@ -11,11 +12,11 @@ var mat = ShaderMaterial.new()
 
 func generate():
 	var noise = FastNoiseLite.new()
-	noise.seed = 731
+	noise.seed = world_seed
 	noise.frequency = 0.043
 	noise.fractal_octaves = 3
 	var rng = RandomNumberGenerator.new()
-	rng.seed = 154
+	rng.seed = 154 if world_seed==731 else world_seed
 	for x in SIZE:
 		for z in SIZE:
 			var d = Vector2(x-24,z-28).length()

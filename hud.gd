@@ -16,9 +16,21 @@ var s: Vector2
 var joy: Vector2
 var buttons = {}
 var menu_rects = []
+var screen="home"
+var rows=[]
+var page=0
+var choices=[]
+var edit_id=0
+var name_box=LineEdit.new()
 var slots = []
 
 func _ready():
+	add_child(name_box)
+	name_box.max_length=24
+	name_box.focus_mode=Control.FOCUS_CLICK
+	name_box.add_theme_font_size_override("font_size",24)
+	name_box.text_submitted.connect(func(_t): submit())
+	name_box.hide()
 	add_child(chat)
 	add_child(updater)
 	updater.report.connect(func(t): status = t)
@@ -29,8 +41,7 @@ func layout():
 	s = get_viewport_rect().size
 	joy = Vector2(174,s.y-160)
 	buttons = {"Clarão":Vector2(s.x-260,s.y-386),"Minerar":Vector2(s.x-138,s.y-147),"Pular":Vector2(s.x-118,s.y-298),"Colocar":Vector2(s.x-280,s.y-108),"Comer":Vector2(s.x-270,s.y-247)}
-	menu_rects.clear()
-	for i in 3: menu_rects.append(Rect2(96,s.y*.5-50+i*86,384,72))
+	layout_menu()
 	slots.clear()
 	for i in 5: slots.append(Rect2(s.x*.5-205+i*84,s.y-102,76,76))
 
@@ -40,20 +51,208 @@ func reset():
 	mining = false
 	selected = 0
 
+func home():
+	screen="home"
+	selected=0
+	page=0
+	name_box.hide()
+	name_box.release_focus()
+	if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
+	layout_menu()
+
+func layout_menu():
+	menu_rects.clear()
+	var y=s.y*.5
+	if screen=="home":
+		choices=["Nova campanha","Minhas campanhas","Atualizar","Sair"]
+		if game.started: choices.push_front("Continuar")
+		for i in choices.size(): menu_rects.append(Rect2(96,y-86+i*69,400,58))
+	elif screen=="list":
+		for i in mini(4,rows.size()-page*4):
+			menu_rects.append(Rect2(s.x*.5-372,y-196+i*99,572,88))
+			menu_rects.append(Rect2(s.x*.5+214,y-196+i*99,158,88))
+		for i in 3: menu_rects.append(Rect2(s.x*.5-372+i*254,y+219,236,58))
+	else:
+		var offset=form_origin()
+		name_box.position=offset+Vector2(30,86)
+		name_box.size=Vector2(620,62)
+		for i in 2: menu_rects.append(Rect2(offset+Vector2(30+i*316,205),Vector2(304,62)))
+
+func form_origin():
+	var keyboard=DisplayServer.virtual_keyboard_get_height()/get_viewport().get_final_transform().get_scale().y if OS.has_feature("mobile") else 0
+	return Vector2(s.x*.5-340,maxf(4,(s.y-keyboard-300)*.5))
+
+func show_list():
+	screen="list"
+	rows=game.Campaigns.list_all()
+	page=clampi(page,0,maxi(0,(rows.size()-1)/4))
+	selected=0 if rows.size() else 1
+	name_box.hide()
+	name_box.release_focus()
+	if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
+	layout_menu()
+
+func form(id):
+	screen="form"
+	edit_id=id
+	selected=0
+	status=""
+	name_box.text="Campanha %d"%game.Campaigns.free_id() if !id else game.Campaigns.read(id).get("title","Campanha %d"%id)
+	name_box.show()
+	layout_menu()
+
+func back():
+	status=""
+	if screen=="form" and edit_id: show_list()
+	elif screen!="home": home()
+	elif game.started: game.menu(false)
+
+func submit():
+	var title=name_box.text.strip_edges()
+	if title.is_empty():
+		status="Digite um nome para a campanha."
+		return
+	if !edit_id:
+		name_box.release_focus()
+		if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
+		game.switch_campaign(game.Campaigns.free_id(),title)
+		return
+	var data=game.Campaigns.read(edit_id)
+	if data==null:
+		status="Não foi possível ler a campanha."
+		return
+	data.title=title
+	if !data.has("saved_at"): data.saved_at=FileAccess.get_modified_time(game.Campaigns.path(edit_id))
+	if !game.Campaigns.write(edit_id,data):
+		status="Não foi possível salvar o nome."
+		return
+	if edit_id==game.campaign_id: game.campaign_title=title
+	status=""
+	show_list()
+
 func menu_input(e):
-	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed:
-		for i in 3:
-			if menu_rects[i].has_point(e.position): activate(i)
-	if e is InputEventJoypadButton or e is InputEventKey:
-		if e.is_action_pressed("ui_down"): selected = (selected+1)%3
-		if e.is_action_pressed("ui_up"): selected = (selected+2)%3
-		if e.is_action_pressed("ui_accept"): activate(selected)
+	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==1:
+		if screen=="form" and name_box.get_rect().has_point(e.position):
+			name_box.grab_focus()
+			name_box.edit()
+			name_box.select_all()
+			if OS.has_feature("mobile"):
+				DisplayServer.virtual_keyboard_show(name_box.text,name_box.get_global_rect(),DisplayServer.KEYBOARD_TYPE_DEFAULT,24,0,name_box.text.length())
+			return
+		for i in menu_rects.size():
+			if menu_rects[i].has_point(e.position):
+				activate(i)
+				return
+	var btn=-1
+	if e is InputEventJoypadButton and e.pressed: btn=e.button_index
+	elif !(e is InputEventKey and e.pressed): return
+	if btn==JOY_BUTTON_B or e.is_action_pressed("ui_cancel"):
+		back()
+		return
+	if screen=="form" and name_box.has_focus() and e is InputEventKey: return
+	if btn==JOY_BUTTON_START and screen=="home" and game.started:
+		game.menu(false)
+		return
+	if btn==JOY_BUTTON_X and screen=="form":
+		name_box.grab_focus()
+		name_box.edit()
+		name_box.select_all()
+		return
+	var count=menu_rects.size()
+	var stride=2 if screen=="list" and count>3 else 1
+	if btn==JOY_BUTTON_DPAD_DOWN or e.is_action_pressed("ui_down"): selected=posmod(selected+stride,count)
+	if btn==JOY_BUTTON_DPAD_UP or e.is_action_pressed("ui_up"): selected=posmod(selected-stride,count)
+	if btn==JOY_BUTTON_DPAD_LEFT or e.is_action_pressed("ui_left"): selected=posmod(selected-1,count)
+	if btn==JOY_BUTTON_DPAD_RIGHT or e.is_action_pressed("ui_right"): selected=(selected+1)%count
+	if btn==JOY_BUTTON_A or e.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		activate(selected)
 
 func activate(i):
-	match i:
-		0: game.menu(false)
-		1: updater.check()
-		2: get_tree().quit()
+	status=""
+	if screen=="form":
+		if i==0: submit()
+		else: back()
+	elif screen=="list":
+		var footer=menu_rects.size()-3
+		if i>=footer:
+			match i-footer:
+				0: page=maxi(0,page-1)
+				1: home(); return
+				2: page=mini(maxi(0,(rows.size()-1)/4),page+1)
+			selected=0 if rows.size() else 1
+			layout_menu()
+			return
+		var id=rows[page*4+i/2].id
+		if i%2: form(id)
+		elif id==game.campaign_id: game.menu(false)
+		else: game.switch_campaign(id)
+	else:
+		match choices[i]:
+			"Continuar": game.menu(false)
+			"Nova campanha": form(0)
+			"Minhas campanhas": show_list()
+			"Atualizar": updater.check()
+			"Sair": get_tree().quit()
+
+func menu_button(i,title,enabled=true):
+	var r=menu_rects[i]
+	panel(r,GOLD if selected==i and enabled else Color("284655"))
+	var color=INK if selected==i else Color.WHITE
+	label_at(r.get_center()+Vector2(0,8),title,22,color if enabled else Color("8ca3ad"),true)
+
+func fit_title(value,width):
+	var t=value
+	while t.length()>0 and ThemeDB.fallback_font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x>width-24:
+		t=t.left(-1)
+	return t+"…" if t!=value else t
+
+func draw_menu():
+	var y=s.y*.5
+	var x=s.x*.5
+	draw_rect(Rect2(Vector2.ZERO,s),Color("05193066"))
+	if screen=="form":
+		layout_menu()
+		var origin=form_origin()
+		panel(Rect2(origin,Vector2(680,300)),INK,24)
+		label_at(origin+Vector2(30,55),"Renomear campanha" if edit_id else "Nova campanha",32,MINT)
+		label_at(origin+Vector2(30,181),status if status else ("O progresso será mantido." if edit_id else "Um novo mundo será criado sem alterar as outras partidas."),18)
+		menu_button(0,"Salvar nome" if edit_id else "Criar e jogar")
+		menu_button(1,"Cancelar")
+	elif screen=="list":
+		panel(Rect2(x-406,y-310,812,620),INK,28)
+		label_at(Vector2(x-372,y-249),"Minhas campanhas",34,MINT)
+		label_at(Vector2(x+227,y-249),"Página %d / %d"%[page+1,maxi(1,ceili(rows.size()/4.0))],18)
+		if !rows.size(): label_at(Vector2(x,y),"Crie sua primeira campanha no menu inicial.",22,Color.WHITE,true)
+		for i in (menu_rects.size()-3)/2:
+			var r=menu_rects[i*2]
+			var row=rows[page*4+i]
+			var active=selected==i*2
+			panel(r,GOLD if active else Color("284655"))
+			label_at(r.position+Vector2(20,36),fit_title(row.title,407),24,INK if active else Color.WHITE)
+			label_at(r.position+Vector2(20,66),row.summary,18,INK if active else MINT)
+			label_at(r.position+Vector2(493,51),"Continuar" if row.id==game.campaign_id else "Abrir",20,INK if active else GOLD,true)
+			menu_button(i*2+1,"Renomear")
+		var footer=menu_rects.size()-3
+		menu_button(footer,"Anterior",page>0)
+		menu_button(footer+1,"Voltar")
+		menu_button(footer+2,"Próxima",(page+1)*4<rows.size())
+		if status: label_at(Vector2(x,y-207),status,17,GOLD,true)
+	else:
+		panel(Rect2(56,y-310,480,620),INK,28)
+		label_at(Vector2(96,y-251),"VALE  DE",26,MINT)
+		label_at(Vector2(91,y-173),"ÂMBAR",78,GOLD)
+		label_at(Vector2(96,y-119),fit_title(game.campaign_title,395) if game.started else "Funde seu povoado com Lia",22)
+		for i in choices.size(): menu_button(i,choices[i])
+		label_at(Vector2(96,y+286),"v"+ProjectSettings.get_setting("application/config/version"),17,MINT)
+		if status:
+			panel(Rect2(552,y-44,s.x-594,88),INK)
+			label_at(Vector2((s.x+510)*.5,y+7),status,19,MINT,true)
+		else:
+			panel(Rect2(s.x-526,s.y-192,460,146),INK)
+			label_at(Vector2(s.x-500,s.y-155),"CONTROLES",18,MINT)
+			label_at(Vector2(s.x-500,s.y-118),"RT minerar    LT colocar    A pular    X comer",17)
+			label_at(Vector2(s.x-500,s.y-82),"Y conversar    View mochila    Start pausar",17)
 
 func touch(e):
 	if e is InputEventScreenDrag:
@@ -107,27 +306,7 @@ func panel(r,c,radius=14):
 
 func _draw():
 	if !game.playing:
-		draw_rect(Rect2(Vector2.ZERO,s),Color("05193055"))
-		panel(Rect2(56,s.y*.5-276,464,556),INK,28)
-		var y = s.y*.5
-		label_at(Vector2(96,y-209),"VALE  DE",26,MINT)
-		label_at(Vector2(91,y-130),"ÂMBAR",78,GOLD)
-		label_at(Vector2(96,y-88),"Funde seu povoado com Lia",20)
-		for i in 3:
-			var r = menu_rects[i]
-			panel(r,GOLD if selected==i else Color("284655"))
-			label_at(r.get_center()+Vector2(0,9),["Continuar" if game.started else "Jogar","Atualizar","Sair"][i],25,INK if selected==i else Color.WHITE,true)
-		label_at(Vector2(96,y+243),"v"+ProjectSettings.get_setting("application/config/version"),17,MINT)
-		if status:
-			panel(Rect2(546,y-44,s.x-596,88),INK)
-			label_at(Vector2((s.x+496)*.5,y+7),status,19,MINT,true)
-		else:
-			var x = s.x-516
-			panel(Rect2(x,s.y-205,448,157),INK)
-			label_at(Vector2(x+26,s.y-166),"CONTROLES",17,MINT)
-			label_at(Vector2(x+26,s.y-132),"Analógicos para andar e olhar",19)
-			label_at(Vector2(x+26,s.y-102),"RT minerar    LT colocar    A pular    X comer",17)
-			label_at(Vector2(x+26,s.y-72),"LB / RB trocar bloco    Start pausar",17)
+		draw_menu()
 		return
 	if chat.visible: return
 	if game.pack.active:
