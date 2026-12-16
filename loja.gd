@@ -47,38 +47,27 @@ func action(g):
 	var title=offers[selected]
 	if confirming: return "Confirmar compra"
 	if title=="Frutos":
-		if !g.village.data.lots.has("Mercado"): return "Mercado necessário"
+		if !g.village.count_active("Mercado"): return "Mercado necessário"
 		return "Trocar 1 pedra" if g.bag[2]>0 else "Falta pedra"
-	if g.village.data.lots.has(title):
-		if title=="Serraria": return "Retirar %d troncos"%g.village.data.logs
-		return "Ver localização"
-	var spec=g.village.CATALOG[title]
-	if g.bag[3]<spec[0] or g.bag[2]<spec[1]: return "Faltam materiais"
-	return "Construir "+title
+	return "Posicionar "+title
 
 func buy(c):
 	var g=c.hud.game
 	var title=offers[selected]
+	if title!="Frutos":
+		g.plan.open(title)
+		return
 	if confirming:
 		confirming=false
 		note=c.npc.respond("sim")
 		g.save()
-		return
-	if title=="Serraria" and g.village.data.lots.has(title):
-		note=c.npc.respond("retirar")
-		g.save()
-		return
-	if g.village.data.lots.has(title):
-		note=g.village.location(title)
-		return
-	note=c.npc.respond("trocar" if title=="Frutos" else title)
-	confirming=g.village.offer!=""
-	if confirming and title!="Frutos":
-		var spec=g.village.CATALOG[title]
-		note="Construir %s perto da praça por %d troncos e %d pedras?"%[title,spec[0],spec[1]]
-	elif !confirming and title!="Frutos":
-		var spec=g.village.CATALOG[title]
-		note="Ainda faltam %d troncos e %d pedras."%[maxi(0,spec[0]-g.bag[3]),maxi(0,spec[1]-g.bag[2])]
+	else:
+		note=c.npc.respond("trocar")
+		confirming=g.village.offer!=""
+
+func collect(c):
+	note=c.npc.respond("retirar")
+	c.hud.game.save()
 
 func handle(c,e):
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==1:
@@ -88,6 +77,7 @@ func handle(c,e):
 			if confirming: cancel(c)
 			else: chat(c)
 		elif BUY.has_point(p): buy(c)
+		elif offers.size()>1 and Rect2(270,512,300,62).has_point(p): collect(c)
 		elif !confirming:
 			for i in offers.size():
 				if card(i).has_point(p):
@@ -102,7 +92,8 @@ func handle(c,e):
 	if key==KEY_ESCAPE or btn in [JOY_BUTTON_B,JOY_BUTTON_START]: cancel(c)
 	elif key==KEY_ENTER or btn==JOY_BUTTON_A: buy(c)
 	elif !confirming:
-		if key==KEY_C or btn==JOY_BUTTON_X: chat(c)
+		if offers.size()>1 and (key==KEY_R or btn==JOY_BUTTON_Y): collect(c)
+		elif key==KEY_C or btn==JOY_BUTTON_X: chat(c)
 		elif offers.size()==4:
 			if key in [KEY_LEFT,KEY_RIGHT] or btn in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]: selected=selected^1
 			if key in [KEY_UP,KEY_DOWN] or btn in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]: selected=selected^2
@@ -145,7 +136,7 @@ func draw(c):
 			building(c,title,p+Vector2(59,72))
 			desc=spec[2]
 			cost="%d troncos   +   %d pedras"%[spec[0],spec[1]]
-			if g.village.data.lots.has(title): cost="Obra concluída"
+			if g.village.data.lots.has(title): cost+="   •   %d ativas"%g.village.count_active(title)
 		else:
 			c.draw_circle(p+Vector2(60,78),28,Color("f56551"))
 			c.draw_rect(Rect2(p+Vector2(59,38),Vector2(22,13)),h.MINT)
@@ -154,10 +145,11 @@ func draw(c):
 		c.text_at(p+Vector2(113,115),cost,20,h.GOLD,false)
 	if offers.size()==1:
 		c.text_at(Vector2(40,325),"Cada troca usa uma pedra disponível. Os itens reservados ficam protegidos.",20,Color.WHITE,false)
-		if !g.village.data.lots.has("Mercado"): c.text_at(Vector2(40,371),"Peça a Marck para construir o mercado primeiro.",20,h.GOLD,false)
+		if !g.village.count_active("Mercado"): c.text_at(Vector2(40,371),"Peça a Marck para construir o mercado primeiro.",20,h.GOLD,false)
 	var text=note if note!="" else "Escolha uma oferta. Os materiais só serão descontados após a confirmação."
 	c.text_at(Vector2(32,474),text,18,h.GOLD if confirming else h.MINT,false)
 	button(c,CHAT,"Cancelar" if confirming else "Conversar",SLATE)
+	if offers.size()>1: button(c,Rect2(270,512,300,62),"Retirar madeira (%d)  Y"%g.village.data.logs,SLATE)
 	button(c,BUY,action(g),h.GOLD if confirming else h.MINT)
 	c.text_at(Vector2(500,635),"Direcional  escolher     A / Enter  selecionar     X / C  conversar     B / Esc  voltar",17,Color.WHITE,true)
 

@@ -20,13 +20,13 @@ func _ready():
 	flash.light_color=Color("85efff")
 	flash.light_energy=0
 	add_child(lantern)
-	lantern.position=game.guide.position+Vector3.UP*2.4
+	lantern.position=game.residents.posts["Lia"]+Vector3.UP*2.4
 	lantern.light_color=Color("ffb554")
 	lantern.omni_range=10
 	lantern.visible=false
 
 func protected_here():
-	return game.guide.quest==2 and game.player.position.distance_to(game.guide.position)<5+game.village.data.guards*.5
+	return game.guide.quest==2 and game.player.position.distance_to(game.residents.posts["Lia"])<5+(game.village.data.guards*.5 if game.village.count_active("Quartel") else 0)
 
 func tick(dt):
 	var hours=game.time*24/PERIOD+8
@@ -62,6 +62,7 @@ func tick(dt):
 		else:
 			disperse(true)
 			game.tell("Amanheceu • As sombras se foram")
+	game.residents.tick(dt)
 	if !dark:
 		pending=false
 		return
@@ -80,8 +81,8 @@ func tick(dt):
 		var speed=mob.get_meta("speed")
 		var safe=protected_here()
 		var dir=delta.normalized()
-		if safe and mob.position.distance_to(game.guide.position)<6+game.village.data.guards*.5:
-			dir=(mob.position-game.guide.position-Vector3.UP).normalized()
+		if safe and mob.position.distance_to(game.residents.posts["Lia"])<6+(game.village.data.guards*.5 if game.village.count_active("Quartel") else 0):
+			dir=(mob.position-game.residents.posts["Lia"]-Vector3.UP).normalized()
 		var stun=maxf(0,mob.get_meta("stun")-dt)
 		mob.set_meta("stun",stun)
 		var model=mob.get_child(1)
@@ -95,6 +96,7 @@ func tick(dt):
 				model.get_child(wing).rotation.z=sin(game.time*12)*.5*(1 if wing==4 else -1)
 		model.get_child(0).material_override.emission_enabled=stun>.09
 		model.get_child(0).material_override.emission=Color("ff5142")
+		if stun<=0 and game.residents.pursue(mob,dt): continue
 		mob.velocity=mob.get_meta("push") if stun>0 else dir*speed
 		if mob.test_move(mob.transform,dir*.55): mob.velocity.y=2.4
 		mob.move_and_slide()
@@ -134,6 +136,8 @@ func spawn(index):
 	var model=Node3D.new()
 	mob.add_child(model)
 	var brute=index==2
+	mob.set_meta("role",index)
+	mob.set_meta("raid_delay",0.0)
 	mob.set_meta("hp",84 if brute else 48)
 	mob.set_meta("max_hp",mob.get_meta("hp"))
 	mob.set_meta("stun",0.0)

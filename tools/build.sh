@@ -20,4 +20,12 @@ aapt dump badging dist/Vale.apk > dist/badging
 head -1 dist/badging
 grep 'native-code' dist/badging
 code=$(sed -n 's/^version\/code=//p' export_presets.cfg)
-printf '{"code":%s,"sha256":"%s"}\n' "$code" "$(sha256sum dist/Vale.apk | cut -d' ' -f1)" > dist/version.json
+python3 - "$code" <<'PY'
+from pathlib import Path
+import hashlib,sys,json,re
+version=re.search(r'^version/name="([^"]+)"',Path('export_presets.cfg').read_text(),re.M)[1]
+notes=Path('RELEASE.md').read_text().strip()
+manifest=json.dumps(dict(code=int(sys.argv[1]),sha256=hashlib.sha256(Path('dist/Vale.apk').read_bytes()).hexdigest(),version=version,notes=notes),ensure_ascii=False)
+if len(manifest.encode())>4096: raise ValueError("Reduza RELEASE.md para compatibilidade com o atualizador")
+Path('dist/version.json').write_text(manifest)
+PY

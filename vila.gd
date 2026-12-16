@@ -1,13 +1,16 @@
 extends Node3D
 
 const CATALOG = {
-	"Casa":[4,2,"Abriga até 4 guardas","b94e37"],
+	"Casa":[4,2,"Abriga 2 moradores à noite","b94e37"],
 	"Serraria":[6,2,"Produz 1 tronco por minuto ativo","267e75"],
 	"Mercado":[5,3,"Maria troca 1 pedra por 2 frutos","eaac35"],
 	"Quartel":[6,5,"Permite recrutar pela orácula Lia","5064a2"]
 }
+const MAX_LIFE=200
+var problem=""
+var labels={}
 var game
-var data = {"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
+var data = {"life":{},"health":{},"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
 var reserved = {}
 var soldiers = []
 var offer = ""
@@ -19,18 +22,19 @@ func setup(g):
 	for i in data.guards: soldier(i)
 
 func tick(dt):
-	if !data.lots.has("Serraria") or data.logs>=10: return
+	var mills=count_active("Serraria")
+	if mills==0 or data.logs>=10*mills: return
 	data.clock+=dt
-	while data.clock>=60 and data.logs<10:
+	while data.clock>=60 and data.logs<10*mills:
 		data.clock-=60
-		data.logs+=1
+		data.logs=mini(10*mills,data.logs+mills)
 
 func catalog():
 	var lines = PackedStringArray(["Preços em troncos + pedras. Diga o nome da obra para pedir um orçamento."])
 	for title in CATALOG:
 		var spec = CATALOG[title]
 		var price = "%d + %d"%[spec[0],spec[1]]
-		if data.lots.has(title): price="pronto"
+		if data.lots.has(title): price+=" • %d em funcionamento"%count_active(title)
 		lines.append("%s  •  %s  •  %s"%[title,price,spec[2]])
 	return "\n".join(lines)
 
@@ -58,7 +62,7 @@ func talk(who,raw):
 		return "Marck e Maria são casados. Sara, a filha adulta deles, organiza a guarda do vale."
 	if who=="Maria":
 		if game.guide.mentions(t,"troca|trocar|comprar|frutos|comida|mercado") or (yes and last=="trade"):
-			if !data.lots.has("Mercado"): return "Peça um mercado ao meu marido, Marck. Lá vou trocar uma pedra por dois frutos."
+			if !count_active("Mercado"): return "Peça um mercado ao meu marido, Marck. Lá vou trocar uma pedra por dois frutos."
 			if game.bag[2]<1: return "Traga uma pedra para a troca."
 			if yes:
 				game.bag[2]-=1
@@ -72,62 +76,111 @@ func talk(who,raw):
 			return "Eu coordeno a guarda. Lia confere casa, quartel e provisões. Diga ‘recrutar’ a ela e confirme a chegada."
 		return "Sou Sara, filha de Maria e Marck. Coordeno a guarda. Pergunte como recrutar ou sobre minha família."
 	if game.guide.mentions(t,"coletar|retirar|recolher|buscar"):
-		if !data.lots.has("Serraria"): return "Primeiro precisamos construir uma serraria."
+		if !count_active("Serraria"): return "Primeiro precisamos construir uma serraria."
 		var amount = data.logs
 		game.bag[3]+=amount
 		data.logs=0
-		return "Retirou %d troncos. A serraria armazena até 10."%amount
+		return "Retirou %d troncos. Cada serraria armazena até 10."%amount
 	var title = last if yes else identify(t)
 	if !CATALOG.has(title): return catalog()
-	if data.lots.has(title):
-		return location(title)+" "+("Diga retirar para receber %d troncos."%data.logs if title=="Serraria" else CATALOG[title][2]+".")
 	if game.guide.state.village=="": return "Funde a vila com Lia antes da primeira obra. "+info(title)
 	var spec = CATALOG[title]
 	if game.bag[3]<spec[0] or game.bag[2]<spec[1]: return info(title)+" Faltam materiais."
 	if !yes:
 		offer=title
-		return info(title)+" Construir no primeiro terreno disponível perto da praça? (sim ou não)"
-	var lot = find_lot()
-	if lot==Vector3i.ZERO: return "Não encontrei terreno livre. Abra uma clareira plana de 5 × 5 perto da praça."
+		return info(title)+" Abrir o mapa para escolher o terreno? (sim ou não)"
+	game.plan.open(title)
+	return "Escolha o terreno no mapa."
+
+func count_active(kind):
+	var n=0
+	for id in data.lots:
+		if id.get_slice(" ",0)==kind and data.life.get(id,MAX_LIFE)>0: n+=1
+	return n
+
+func capacity():
+	return count_active("Casa")*2
+
+func purchase(title,lot):
+	if !CATALOG.has(title) or game.guide.state.village=="" or lot==Vector3i.ZERO: return ""
+	var spec=CATALOG[title]
+	if game.bag[3]<spec[0] or game.bag[2]<spec[1] or ground_at(Vector2i(lot.x,lot.z))!=lot: return ""
+	var id=title
+	var n=1
+	while data.lots.has(id):
+		n+=1
+		id=title+" "+str(n)
 	game.bag[3]-=spec[0]
 	game.bag[2]-=spec[1]
-	data.lots[title]=lot
-	build(title,lot)
+	data.lots[id]=lot
+	build(id,lot)
 	game.chime(610)
-	return "Obra concluída! "+location(title)
+	return id
 
-func find_lot():
-	# Check natural ground, headroom and existing player edits before spending.
-	for r in range(5,21):
+func refresh(id):
+	var hp=data.life[id]
+	labels[id].text=id+"  •  "+(str(hp)+" PV" if hp>0 else "Inativo")
+	labels[id].modulate=Color.WHITE if hp>100 else Color("ff895f")
+
+func damage(id,amount):
+	if data.life.get(id,0)<=0: return
+	data.life[id]=maxi(0,data.life[id]-amount)
+	refresh(id)
+	if data.life[id]==0:
+		game.tell(id+" inativo • Repare no mapa")
+		game.residents.evacuate(id)
+
+func repair(id):
+	if data.life.get(id,MAX_LIFE)>=MAX_LIFE or !game.bag[3] or !game.bag[2]: return false
+	game.bag[3]-=1
+	game.bag[2]-=1
+	data.life[id]=MAX_LIFE
+	refresh(id)
+	return true
+
+func find_lot(skip=Vector2i(-1,-1)):
+	var center=Vector2i(int(game.player.position.x),int(game.player.position.z))
+	for r in range(1,48):
 		for i in range(-r,r+1):
 			for edge in [Vector2i(i,r),Vector2i(r,i),Vector2i(-r,i),Vector2i(i,-r)]:
-				var x = 24+edge.x
-				var z = 28+edge.y
-				if z>44 or x>44 or x<3: continue
-				var y = 30
-				while y>1 and !game.world.blocks.has(Vector3i(x,y,z)): y-=1
-				var base = Vector3i(x,y+1,z)
-				if clear_lot(base): return base
-				if clear_lot(base+Vector3i.UP): return base+Vector3i.UP
+				var cell=center+edge
+				if cell==skip: continue
+				var base=ground_at(cell)
+				if base!=Vector3i.ZERO: return base
 	return Vector3i.ZERO
 
-func clear_lot(base):
+func ground_at(cell):
+	problem="Fora dos limites"
+	if cell.x<2 or cell.y<2 or cell.x>45 or cell.y>44: return Vector3i.ZERO
+	problem="Muito perto de outra obra"
 	for lot in data.lots.values():
-		if absi(lot.x-base.x)<5 and absi(lot.z-base.z)<7: return false
-	if base.y>25: return false
+		if abs(lot.x-cell.x)<5 and abs(lot.z-cell.y)<7: return Vector3i.ZERO
+	problem="Área inicial reservada"
+	if abs(cell.x-24)<=4 and abs(cell.y-28)<=4: return Vector3i.ZERO
+	problem="Área ocupada pelo jogador"
+	if abs(cell.x+.5-game.player.position.x)<3 and abs(cell.y+.5-game.player.position.z)<3: return Vector3i.ZERO
+	var high=0
+	var low=32
 	for x in range(-2,3):
 		for z in range(-2,3):
-			var p = base+Vector3i(x,0,z)
-			if reserved.has(p) or game.guide_cell(p): return false
-			var ground = p+Vector3i.DOWN
-			if !game.world.blocks.has(ground): ground+=Vector3i.DOWN
-			if game.world.blocks.get(ground,0) not in [1,2,6] or game.world.changes.has(ground): return false
-			if game.world.changes.has(p+Vector3i.DOWN): return false
-			for y in 5:
-				var q = p+Vector3i.UP*y
-				if game.world.blocks.has(q) or game.guide_cell(q) or reserved.has(q): return false
-				if Vector3(q).distance_to(game.player.position)<2: return false
-	return true
+			var p=Vector3i(cell.x+x,31,cell.y+z)
+			while p.y>0 and !game.world.blocks.has(p): p.y-=1
+			problem="Limpe a vegetação e os obstáculos"
+			if game.world.blocks.get(p,0) not in [1,2,6]: return Vector3i.ZERO
+			high=maxi(high,p.y)
+			low=mini(low,p.y)
+			problem="Nivele o terreno de 5 × 5"
+			if high-low>1 or high>24: return Vector3i.ZERO
+			problem="Há objetos ou moradores aqui"
+			for y in range(-1,7):
+				if game.guide_cell(p+Vector3i.UP*y): return Vector3i.ZERO
+	var base=Vector3i(cell.x,high+1,cell.y)
+	problem="Entrada bloqueada"
+	for y in 2:
+		var front=base+Vector3i(0,y,3)
+		if game.world.blocks.has(front) or game.guide_cell(front): return Vector3i.ZERO
+	problem=""
+	return base
 
 func piece(root,p,size,color,solid=true):
 	game.box(root,p,size,color)
@@ -138,9 +191,12 @@ func piece(root,p,size,color,solid=true):
 		root.add_child(shape)
 		shape.position=p
 
-func build(title,base):
+func build(id,base):
+	var title=id.get_slice(" ",0)
+	if !data.life.has(id): data.life[id]=MAX_LIFE
 	var root = StaticBody3D.new()
 	root.collision_layer=2
+	root.set_meta("lot",id)
 	add_child(root)
 	root.position=Vector3(base)+Vector3(.5,0,.5)
 	for x in range(-2,3):
@@ -160,7 +216,7 @@ func build(title,base):
 			piece(root,Vector3(side*1.15,1.5,1.77),Vector3(.62,.7,.06),"27485b",false)
 			piece(root,Vector3(side*1.15,1.5,1.82),Vector3(.07,.7,.05),wood,false)
 	if title in ["Casa","Quartel"]:
-		game.shelter.furnish(title,root.position)
+		game.shelter.furnish(id,root.position)
 		piece(root,Vector3(0,1.3,-1.65),Vector3(3.3,2.6,.2),"b29878")
 	if title=="Mercado":
 		piece(root,Vector3(0,.48,1.35),Vector3(3.2,.96,.7),wood)
@@ -183,7 +239,8 @@ func build(title,base):
 				piece(root,Vector3((i-3)*.59,2.5,2.05),Vector3(.59,.38,.15),"fff0ce" if i%2 else roof,false)
 	var label = Label3D.new()
 	root.add_child(label)
-	label.text=title
+	labels[id]=label
+	refresh(id)
 	label.position=Vector3(0,2.28,2.17)
 	label.pixel_size=.008
 	label.outline_size=10

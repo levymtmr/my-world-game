@@ -23,8 +23,33 @@ var choices=[]
 var edit_id=0
 var name_box=LineEdit.new()
 var slots = []
+var history=preload("res://historico.gd").history()
+var issue=0
+var changelog=RichTextLabel.new()
+
+func show_notes(version,notes):
+	if history[0][0]!=version:
+		history.push_front([version,notes.get_slice("\n",0).trim_prefix("## "),notes.substr(notes.find("\n")+1).strip_edges()])
+	issue=0
+	read_notes()
+
+func read_notes():
+	changelog.text=history[issue][2]
+	changelog.scroll_to_line(0)
+
+func flip(delta):
+	issue=posmod(issue+delta,history.size())
+	read_notes()
+
 
 func _ready():
+	add_child(changelog)
+	changelog.add_theme_font_size_override("normal_font_size",20)
+	changelog.add_theme_constant_override("line_separation",3)
+	changelog.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	changelog.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	updater.release.connect(show_notes)
+	read_notes()
 	add_child(name_box)
 	name_box.max_length=24
 	name_box.focus_mode=Control.FOCUS_CLICK
@@ -67,6 +92,9 @@ func layout_menu():
 		choices=["Nova campanha","Minhas campanhas","Atualizar","Sair"]
 		if game.started: choices.push_front("Continuar")
 		for i in choices.size(): menu_rects.append(Rect2(96,y-86+i*69,400,58))
+		changelog.position=Vector2(596,y-181)
+		changelog.size=Vector2(s.x-688,329)
+		for i in 2: menu_rects.append(Rect2(594+i*178,y+219,166,58))
 	elif screen=="list":
 		for i in mini(4,rows.size()-page*4):
 			menu_rects.append(Rect2(s.x*.5-372,y-196+i*99,572,88))
@@ -131,6 +159,16 @@ func submit():
 	show_list()
 
 func menu_input(e):
+	if screen=="home":
+		if e is InputEventScreenDrag and changelog.get_rect().has_point(e.position):
+			changelog.get_v_scroll_bar().value-=e.relative.y
+			return
+		if e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
+			changelog.get_v_scroll_bar().value+=65 if e.button_index==5 else -65
+			return
+		if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+			flip(1 if e.button_index==JOY_BUTTON_RIGHT_SHOULDER else -1)
+			return
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==1:
 		if screen=="form" and name_box.get_rect().has_point(e.position):
 			name_box.grab_focus()
@@ -169,6 +207,9 @@ func menu_input(e):
 		activate(selected)
 
 func activate(i):
+	if screen=="home" and i>=choices.size():
+		flip(1 if i==choices.size()+1 else -1)
+		return
 	status=""
 	if screen=="form":
 		if i==0: submit()
@@ -245,14 +286,13 @@ func draw_menu():
 		label_at(Vector2(96,y-119),fit_title(game.campaign_title,395) if game.started else "Funde seu povoado com Lia",22)
 		for i in choices.size(): menu_button(i,choices[i])
 		label_at(Vector2(96,y+286),"v"+ProjectSettings.get_setting("application/config/version"),17,MINT)
-		if status:
-			panel(Rect2(552,y-44,s.x-594,88),INK)
-			label_at(Vector2((s.x+510)*.5,y+7),status,19,MINT,true)
-		else:
-			panel(Rect2(s.x-526,s.y-192,460,146),INK)
-			label_at(Vector2(s.x-500,s.y-155),"CONTROLES",18,MINT)
-			label_at(Vector2(s.x-500,s.y-118),"RT minerar    LT colocar    A pular    X comer",17)
-			label_at(Vector2(s.x-500,s.y-82),"Y conversar    View mochila    Start pausar",17)
+		panel(Rect2(560,y-310,s.x-616,620),INK,28)
+		label_at(Vector2(596,y-256),"NOVIDADES    •    v"+history[issue][0],21,MINT)
+		label_at(Vector2(596,y-207),fit_title(history[issue][1],s.x-700),24,GOLD)
+		label_at(Vector2(596,y+188),status if status else "LB / RB    •    Histórico de versões",18,MINT)
+		menu_button(choices.size(),"Mais nova")
+		menu_button(choices.size()+1,"Mais antiga")
+		label_at(Vector2(s.x-164,y+256),"%d / %d"%[issue+1,history.size()],18)
 
 func touch(e):
 	if e is InputEventScreenDrag:
@@ -308,8 +348,12 @@ func panel(r,c,radius=14):
 	draw_style_box(style,r)
 
 func _draw():
+	changelog.visible=!game.playing and screen=="home"
 	if !game.playing:
 		draw_menu()
+		return
+	if game.plan.active:
+		game.plan.draw(self)
 		return
 	if chat.visible: return
 	if game.pack.active:
@@ -357,8 +401,14 @@ func _draw():
 	label_at(Vector2(s.x*.5,66),"Despensa   %d"%realm.stock if realm.village!="" else "Fale com Lia",21,GOLD,true)
 	panel(Rect2(s.x-404,34,248,48),INK)
 	label_at(Vector2(s.x-280,66),game.cycle.clock_text,19,MINT,true)
+	if game.cycle.dark:
+		label_at(Vector2(s.x-280,139),"Ao relento   %d"%game.residents.unprotected(),18,GOLD,true)
 	if game.cycle.dark and game.cycle.protected_here():
 		label_at(Vector2(s.x-280,111),"Luz de Lia",18,GOLD,true)
+	if game.village.data.lots.size():
+		var button=game.plan.map_button()
+		panel(button,INK)
+		label_at(button.get_center()+Vector2(0,7),"Vila  •  M / ←",20,MINT,true)
 	panel(Rect2(s.x-132,32,72,72),INK)
 	for x in [s.x-108,s.x-91]: draw_rect(Rect2(x,53,8,30),Color.WHITE)
 	var mid = s*.5

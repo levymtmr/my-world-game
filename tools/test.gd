@@ -163,37 +163,52 @@ func run():
 		if person==marck:
 			assert(chat.shop.active)
 			chat.shop.buy(chat)
-			assert(!chat.shop.confirming)
-			game.bag[2]=30
-			game.bag[3]=30
-			chat.shop.note=""
-			if render:
-				await RenderingServer.frame_post_draw
-				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png("res://dist/marck.png")
-			var button=InputEventJoypadButton.new()
-			button.pressed=true
-			button.button_index=JOY_BUTTON_A
-			game._input(button)
-			assert(chat.shop.confirming)
-			button.button_index=JOY_BUTTON_B
-			game._input(button)
-			assert(!chat.shop.confirming and game.village.data.lots.is_empty())
+			assert(game.plan.active and !game.plan.valid)
+			game.plan.confirm()
+			assert(game.village.data.lots.is_empty())
+			game.plan.close()
+			game.bag[2]=50
+			game.bag[3]=50
 			var touch=InputEventScreenTouch.new()
 			touch.pressed=true
-			for i in 4:
-				touch.position=chat.position+chat.shop.card(i).get_center()
+			for i in 5:
+				game.speaker=marck
+				chat.open()
+				assert(chat.shop.active)
+				if render and i==0:
+					await RenderingServer.frame_post_draw
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_png("res://dist/marck.png")
+				touch.position=chat.position+chat.shop.card(i%4).get_center()
 				game._input(touch)
 				touch.position=chat.position+chat.shop.BUY.get_center()
 				game._input(touch)
-				assert(chat.shop.confirming)
+				assert(game.plan.active)
+				print("plan ",i," ",game.plan.site," ",game.plan.reason)
+				assert(game.plan.valid)
+				if i==4:
+					var old=game.village.data.lots.Casa
+					game.plan.select(Vector2i(old.x,old.z))
+					assert(!game.plan.valid)
+					game.plan.confirm()
+					assert(game.village.data.lots.size()==4)
+					game.plan.suggest()
+				if render and i==4:
+					await RenderingServer.frame_post_draw
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_png("res://dist/planta.png")
+				game.plan.layout()
+				touch.position=game.plan.controls[1].get_center()
 				game._input(touch)
-				assert(game.village.data.lots.has(chat.shop.offers[i]))
-			assert(game.bag[3]==9 and game.bag[2]==18)
+				assert(!game.plan.active and game.cam.current)
+				assert(game.village.data.lots.size()==i+1)
+			assert(game.village.capacity()==4 and game.shelter.doors.has("Casa 2"))
+			assert(game.bag[3]==25 and game.bag[2]==36)
 			game.village.tick(60)
-			chat.shop.selected=1
-			chat.shop.buy(chat)
-			assert(game.bag[3]==10)
+			game.speaker=marck
+			chat.open()
+			chat.shop.collect(chat)
+			assert(game.bag[3]==26)
 		elif person==maria:
 			assert(chat.shop.active)
 			chat.shop.buy(chat)
@@ -203,7 +218,7 @@ func run():
 		chat.send("família")
 		assert(person.state.history.back()[0]==person.who)
 		chat.close()
-	assert(game.bag[2]==17 and game.bag[6]==2)
+	assert(game.bag[2]==35 and game.bag[6]==2)
 	sara.respond("recrutar")
 	sara.respond("sim")
 	assert(game.village.data.guards==0)
@@ -235,6 +250,7 @@ func run():
 	await physics_frame
 	await physics_frame
 	var cycle=game.cycle
+	assert(game.residents.homes.size()==4)
 	assert(cycle.enemies.size()==3 and cycle.dark and cycle.protected_here())
 	var hp=game.hp
 	cycle.enemies[0].position=game.player.position+Vector3(0,1,-.95)
@@ -501,6 +517,35 @@ func run():
 	assert(c.power(3)==53 and s.points==0)
 	restored.menu(true)
 	assert(restored.Campaigns.read(1).hero==s and !restored.Campaigns.read(2).hero.loot)
+	var town=restored.village
+	var ai=restored.residents
+	restored.cycle.disperse(true)
+	restored.cycle.dark=true
+	for n in 500: ai.tick(.05)
+	assert(ai.indoors.size()==4)
+	var home=town.data.lots.Casa
+	restored.cycle.spawn(2)
+	var raider=restored.cycle.enemies.back()
+	raider.position=Vector3(home)+Vector3(.5,1.5,2.7)
+	ai.pursue(raider,.1)
+	assert(town.data.life.Casa==188)
+	town.damage("Casa",200)
+	assert(town.capacity()==2 and ai.unprotected()==2)
+	restored.cycle.spawn(1)
+	raider=restored.cycle.enemies.back()
+	raider.position=restored.guide.position+Vector3(.7,1,0)
+	ai.pursue(raider,.1)
+	assert(town.data.health.Lia==88)
+	restored.bag[3]=0
+	restored.bag[2]=1
+	assert(!town.repair("Casa") and restored.bag[2]==1)
+	restored.bag[3]=1
+	assert(town.repair("Casa") and restored.bag[3]==0 and restored.bag[2]==0)
+	for n in 500: ai.tick(.05)
+	assert(ai.unprotected()==0)
+	restored.cycle.dark=false
+	ai.tick(.01)
+	assert(ai.indoors.is_empty() and town.data.health.Lia==100)
 	await create_timer(.35).timeout
 	print("PASS")
 	quit()

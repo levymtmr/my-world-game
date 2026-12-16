@@ -44,12 +44,16 @@ A cada dez blocos minerados ou colocados, o atributo correspondente aumenta até
 
 Aproxime-se e olhe para quem quer chamar. Cada personagem mantém seu próprio histórico. A orácula Lia confere todas as chegadas. Funde a vila, reúna 4 troncos, 2 pedras e 3 frutos e diga **receber família** a Lia. Ela usa primeiro os frutos da mochila e completa o custo com a despensa. Responda sim para consumir os recursos e receber Marck, Maria e Sara juntos. Uma recusa não gasta recursos.
 
-Diga **catálogo** ao construtor Marck. Peça o nome da obra e confirme com sim. Uma unidade de cada tipo pode ser erguida automaticamente em uma clareira livre de 5 × 5. As obras são permanentes.
+Na oficina de Marck, escolha a obra e **Posicionar**. Toque no mapa ou use o direcional. X amplia e Y sugere um lote. A confirma e B cancela. No teclado use as setas, Z, G, Enter e Esc. Só a confirmação em terreno válido gasta materiais. É possível repetir as obras enquanto houver espaço e recursos. Limpe uma área de 5 × 5 com desnível máximo de um bloco e mantenha livre a entrada ao sul.
+
+Cada obra tem 200 PV. À noite as sombras também perseguem moradores expostos e atacam construções. Com zero PV, a obra fica inativa e os ocupantes saem. Abra **Vila** com o botão na tela, M ou direcional esquerdo. Selecione a obra danificada e confirme para restaurar todos os PV por 1 tronco e 1 pedra. Moradores feridos se recuperam ao amanhecer. Pergunte a Lia sobre moradia para conferir as vagas.
+
+O menu mostra o histórico de versões mesmo offline. Durante a atualização, o jogo exibe as notas recebidas do GitHub. Para publicar uma versão, atualize RELEASE.md e passe o resumo anterior para PREVIOUS em historico.gd.
 
 | Obra | Troncos | Pedras | Função |
 |---|---:|---:|---|
-| Casa | 4 | 2 | Aloja até quatro guardas |
-| Serraria | 6 | 2 | Produz um tronco por minuto de jogo, até dez. Diga retirar a Marck |
+| Casa | 4 | 2 | Abriga dois moradores à noite |
+| Serraria | 6 | 2 | Produz um tronco por minuto de jogo, até dez por serraria. Diga retirar a Marck |
 | Mercado | 5 | 3 | Diga trocar a Maria para obter dois frutos por uma pedra |
 | Quartel | 6 | 5 | Com casa e um fruto na despensa, peça recrutar a Lia e confirme |
 

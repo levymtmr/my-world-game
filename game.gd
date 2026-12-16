@@ -38,6 +38,8 @@ var combat=preload("res://combate.gd").new()
 var cycle = preload("res://noite.gd").new()
 var guide = preload("res://guia.gd").new()
 var shelter=preload("res://abrigo.gd").new()
+var residents=preload("res://moradores.gd").new()
+var plan=preload("res://planta.gd").new()
 var village = preload("res://vila.gd").new()
 var bonds = preload("res://relacoes.gd").new()
 var people = []
@@ -147,9 +149,12 @@ func _ready():
 	shelter.setup(self)
 	add_child(village)
 	village.setup(self)
+	add_child(residents)
+	add_child(plan)
 	guide.game=self
 	add_child(guide)
 	people.append(guide)
+	residents.register(guide)
 	if village.data.family: welcome()
 	Input.joy_connection_changed.connect(controller_changed)
 	add_child(vista)
@@ -219,6 +224,7 @@ func clear_actions():
 	hud.reset()
 
 func menu(open):
+	if plan.active: plan.close()
 	var was_playing=playing
 	hud.chat.close()
 	pack.active=false
@@ -238,6 +244,9 @@ func menu(open):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func _notification(what):
+	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and plan.active:
+		plan.close()
+		return
 	if is_node_ready() and !playing and what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		hud.back()
 		return
@@ -282,6 +291,9 @@ func stick(axis):
 
 func _input(e):
 	if switching: return
+	if plan.active:
+		plan.handle(e)
+		return
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 		if device!=e.device:
 			rt_window = 0
@@ -322,6 +334,9 @@ func _input(e):
 	if combat.stats.loot and ((e is InputEventKey and e.pressed and e.keycode==KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_UP) or (e is InputEventScreenTouch and e.pressed and pack.profile.SWAP.has_point(e.position))):
 		combat.equip((combat.stats.gear+1)%4)
 		return
+	if village.data.lots.size() and ((e is InputEventScreenTouch and e.pressed and plan.map_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_M) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_LEFT)):
+		plan.open("")
+		return
 	if shelter.focus or speaker!=null:
 		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
 			get_viewport().set_input_as_handled()
@@ -351,7 +366,7 @@ func _input(e):
 			JOY_BUTTON_RIGHT_SHOULDER: slot = bar[(bar.find(slot)+1)%5]
 
 func _physics_process(dt):
-	if !playing or hud.chat.visible or pack.active: return
+	if !playing or hud.chat.visible or pack.active or plan.active: return
 	time += dt
 	guide.tick(dt)
 	village.tick(dt)
@@ -394,6 +409,7 @@ func _physics_process(dt):
 	speaker=null
 	var best = .05
 	for person in people:
+		if residents.safe(person) or village.data.health[person.who]<=0: continue
 		person.update_range()
 		if person.nearby:
 			var delta = person.position+Vector3.UP*1.4-cam.global_position
@@ -457,6 +473,9 @@ func interact(dt,mining,building):
 
 func guide_cell(p):
 	if shelter.occupied.has(p) or village.reserved.has(p): return true
+	for post in residents.posts.values():
+		var fixed=Vector3i(post.floor())
+		if fixed.x==p.x and fixed.z==p.z and abs(fixed.y-p.y)<=1: return true
 	for person in people:
 		var feet = Vector3i(person.position.floor())
 		if p==feet or p==feet+Vector3i.UP or p==feet+Vector3i.DOWN: return true
@@ -473,3 +492,4 @@ func welcome():
 		person.state.history=village.data.chats[who]
 		add_child(person)
 		people.append(person)
+		residents.register(person)

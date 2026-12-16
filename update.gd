@@ -1,5 +1,6 @@
 extends Node
 signal report(text)
+signal release(version,notes)
 const BASE = "https://github.com/levymtmr/my-world-game/releases/latest/download/"
 const PATH = "user://Vale.apk"
 var busy = false
@@ -20,7 +21,7 @@ func fetch():
 	req.timeout = 20
 	req.body_size_limit = 4096
 	add_child(req)
-	if req.request(BASE+"version.json")!=OK:
+	if req.request(BASE+"version.json?t="+str(int(Time.get_unix_time_from_system())))!=OK:
 		req.queue_free()
 		report.emit("Sem conexão com o GitHub")
 		return
@@ -41,6 +42,12 @@ func fetch():
 	if int(info.code)<=bridge.version(activity):
 		report.emit("Você já tem a versão mais recente")
 		return
+	var version=str(info.get("version",""))
+	var notes=str(info.get("notes",""))
+	var url=BASE+"Vale.apk"
+	if version.is_valid_filename() and version.split(".").size()==3 and version.replace(".","").is_valid_int():
+		url="https://github.com/levymtmr/my-world-game/releases/download/v"+version+"/Vale.apk"
+		if notes!="": release.emit(version,notes)
 	if !FileAccess.file_exists(PATH) or FileAccess.get_sha256(PATH)!=info.sha256:
 		download = HTTPRequest.new()
 		download.use_threads = true
@@ -49,7 +56,7 @@ func fetch():
 		download.timeout = 180
 		add_child(download)
 		var success = false
-		if download.request(BASE+"Vale.apk")==OK:
+		if download.request(url)==OK:
 			var result = await download.request_completed
 			success = result[0]==OK and result[1]==200
 		download.queue_free()
@@ -61,4 +68,6 @@ func fetch():
 
 func _process(_dt):
 	if download:
-		report.emit("Baixando atualização • %.1f MB"%(download.get_downloaded_bytes()/1000000.0))
+		var total=download.get_body_size()
+		var size=download.get_downloaded_bytes()
+		report.emit("Baixando • %d%%   (%.1f MB)"%[int(100.0*size/total),size/1000000.0] if total>0 else "Baixando • %.1f MB"%(size/1000000.0))

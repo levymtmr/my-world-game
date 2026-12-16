@@ -1,0 +1,19 @@
+extends RefCounted
+
+const PREVIOUS=[
+	["0.6.0","Combate e evolução","Baú inicial com três equipamentos.\n\nFicha de personagem, experiência, atributos e pontos por nível.\n\nAnimações de ataque, dano e recuo das sombras."],
+	["0.5.1","Casas mobiliadas","Portas, camas, iluminação e fabricação de itens de abrigo pela mochila."],
+	["0.5.0","Campanhas e lojas","Mundos independentes, lista de campanhas e lojas de Marck e Maria."],
+	["0.4.1","Mochila","Organização da barra rápida, consumo de frutos e reserva de materiais."],
+	["0.4.0","A primeira família","Chegada de Marck, Maria e Sara. Obras, comércio e vínculos.\n\nCiclo de dia e noite, sombras e clarão."],
+	["0.3.0","Os dois fundadores","Chat com Lia, fundação do povoado, despensa e decisões sobre a trilha."],
+	["0.2.0","A lanterna","Lia chega ao vale com a primeira missão. Melhorias na mineração e na animação da picareta."],
+	["0.1.0","O começo","Exploração, mineração, construção em blocos, fome e salvamento local."]
+]
+
+static func local():
+	var text=FileAccess.get_file_as_string("res://RELEASE.md")
+	return [ProjectSettings.get_setting("application/config/version"),text.get_slice("\n",0).trim_prefix("## "),text.substr(text.find("\n")+1).strip_edges()]
+
+static func history():
+	return [local()]+PREVIOUS

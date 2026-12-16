@@ -111,6 +111,7 @@ func send(raw):
 	while history.size()>60: history.pop_front()
 	refresh()
 	hud.game.save()
+	if !visible: return
 	if !OS.has_feature("mobile"): focus_chat()
 	else:
 		entry.release_focus()

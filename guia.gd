@@ -149,10 +149,10 @@ func arrivals(guard,approved=false):
 	if state.village=="": return "Primeiro precisamos fundar a vila. Diga ‘vamos fundar uma vila’ e escolha o nome."
 	if guard:
 		if !town.data.family: return "Antes da guarda precisamos receber a família de Marck. "+arrivals(false)
-		if town.data.guards>=4: return "Já temos os quatro guardas que a casa comporta."
+		if town.data.guards>=4: return "Já temos quatro guardas na vila."
 		var missing=[]
 		for title in ["Casa","Quartel"]:
-			if !town.data.lots.has(title): missing.append(title)
+			if !town.count_active(title): missing.append(title)
 		if state.stock<1: missing.append("1 fruto na despensa")
 		if !missing.is_empty(): return "Para trazer um guarda ainda falta: "+", ".join(missing)+". Peça as obras a Marck e me diga ‘guardar fruto’ para abastecer a despensa."
 		if !approved: return propose("guard","Casa e quartel prontos. Há %d frutos na despensa. Usar 1 para receber um guarda sob o comando de Sara?"%state.stock)
@@ -228,6 +228,8 @@ func respond(raw):
 			return "Prazer, %s. Eu sou Lia. Somos os dois primeiros aqui. "%state.leader+step()
 	if t=="noite" or (mentions(t,"noite") and !mentions(t,"boa noite")) or mentions(t,"sombras|sombra|ciclo|noites|anoitecer|horas|clarao|monstros|criaturas"):
 		return "Das 19h às 5h, duas sombras aladas e um vulto perseguem viajantes. Clarão afasta as próximas por magia. Use B ou Q. Acenda minha lanterna para proteger a praça."
+	if mentions(t,"abrigo|abrigos|vagas|moradia|moradias|casas"):
+		return "Cada casa ativa acolhe dois moradores. Temos %d vagas para %d pessoas. Deixe um caminho livre até a entrada. Os guardas dormem no quartel."%[game.village.capacity(),game.people.size()]
 	if mentions(t,"recrutar|recrutamento|receber guarda|receber um guarda|trazer guarda|novo guarda|novo soldado"):
 		return arrivals(true)
 	if mentions(t,"receber familia|receber a familia|convidar|chegada|novos moradores|novos habitantes|novos npcs|trazer a familia|acolher|condicoes"):

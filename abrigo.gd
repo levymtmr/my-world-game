@@ -71,8 +71,9 @@ func furnish(title,p):
 	door(entry,0,1.28,title)
 	var frame=body(entry,0,"")
 	game.village.piece(frame,Vector3(0,2.3,0),Vector3(1.32,.6,.23),"663520")
-	if title=="Casa":
+	if title.get_slice(" ",0)=="Casa":
 		bed(p+Vector3(-.97,0,-.42),0)
+		get_child(-1).set_meta("house",title)
 		torch(p+Vector3(1.2,0,-1.14))
 
 func cells(id,cell,step):
@@ -128,6 +129,9 @@ func use():
 		game.combat.loot()
 		return
 	if focus.get_meta("kind")=="Cama":
+		if game.village.data.life.get(focus.get_meta("house",""),200)==0:
+			game.tell("Repare a casa antes de dormir.")
+			return
 		if !game.cycle.dark:
 			game.tell("Você pode dormir das 19h às 5h.")
 			return
