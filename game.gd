@@ -26,7 +26,12 @@ var held = false
 var message = ""
 var timer = 0.0
 var started = false
+var cycle = preload("res://noite.gd").new()
 var guide = preload("res://guia.gd").new()
+var village = preload("res://vila.gd").new()
+var bonds = preload("res://relacoes.gd").new()
+var people = []
+var speaker = null
 var trigger_down = false
 var rt_window = 0.0
 var mouse_mine = false
@@ -111,16 +116,23 @@ func _ready():
 			time = data.time
 			started = true
 			guide.quest = data.get("lia",0)
+			bonds.state.merge(data.get("relationships",{}),true)
+			village.data.merge(data.get("town",{}),true)
 			guide.state.merge(data.get("realm",{}),true)
 	add_child(world)
 	world.generate()
-	guide.game = self
+	add_child(village)
+	village.setup(self)
+	guide.game=self
 	add_child(guide)
+	people.append(guide)
+	if village.data.family: welcome()
 	Input.joy_connection_changed.connect(controller_changed)
 	add_child(vista)
 	vista.environment = env
 	vista.position = Vector3(10,21,42)
 	vista.look_at(Vector3(28,14,19))
+	add_child(cycle)
 	hud.game = self
 	add_child(hud)
 	menu(true)
@@ -130,7 +142,7 @@ func save():
 	var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
 	if f:
 		var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-		f.store_var({"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"hp":hp,"food":food,"time":time})
+		f.store_var({"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"hp":hp,"food":food,"time":time})
 		f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))
 
@@ -166,7 +178,7 @@ func _notification(what):
 	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and hud.chat.visible:
 		hud.chat.close()
 		return
-	if is_node_ready() and what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_WM_CLOSE_REQUEST]:
+	if is_node_ready() and is_processing_input() and what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_WM_CLOSE_REQUEST]:
 		menu(true)
 
 func look(delta):
@@ -224,7 +236,7 @@ func _input(e):
 	if !playing:
 		hud.menu_input(e)
 		return
-	if guide.nearby:
+	if speaker!=null:
 		if (e is InputEventScreenTouch and e.pressed and hud.chat.prompt.has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_F) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
 			get_viewport().set_input_as_handled()
 			hud.chat.open()
@@ -240,11 +252,13 @@ func _input(e):
 	if e is InputEventKey and e.pressed:
 		if e.keycode==KEY_SPACE: jump = true
 		if e.keycode==KEY_E: eat()
+		if e.keycode==KEY_Q: cycle.pending=true
 		if e.keycode>=KEY_1 and e.keycode<=KEY_5: slot = e.keycode-KEY_1+1
 	if e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
 			JOY_BUTTON_A: jump = true
 			JOY_BUTTON_X: eat()
+			JOY_BUTTON_B: cycle.pending=true
 			JOY_BUTTON_LEFT_SHOULDER: slot = (slot+3)%5+1
 			JOY_BUTTON_RIGHT_SHOULDER: slot = slot%5+1
 
@@ -252,15 +266,14 @@ func _physics_process(dt):
 	if !playing or hud.chat.visible: return
 	time += dt
 	guide.tick(dt)
+	village.tick(dt)
+	bonds.tick(self,dt)
 	timer -= dt
 	autosave += dt
 	if autosave>15:
 		save()
 		autosave = 0
-	var light = .65+.35*cos(time*TAU/300)
-	sun.light_energy = light
-	cam.environment.background_energy_multiplier = light
-	cam.environment.ambient_light_energy = .22+.31*light
+	cycle.tick(dt)
 	look(stick(2)*dt*2.7)
 	var keys = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	var move = (keys+stick(0)+hud.motion).limit_length()
@@ -285,10 +298,20 @@ func _physics_process(dt):
 				player.position.y = y+1.01
 				break
 		player.velocity = Vector3.ZERO
+		cycle.damage_delay=5
 		hp = 100
 		food = 75
 		tell("Você voltou ao vale com seus itens")
-	guide.update_range()
+	speaker=null
+	var best = .05
+	for person in people:
+		person.update_range()
+		if person.nearby:
+			var delta = person.position+Vector3.UP*1.4-cam.global_position
+			var score = -cam.global_basis.z.dot(delta.normalized())-.12*delta.length()
+			if score>best:
+				best=score
+				speaker=person
 	var lt = Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>.6
 	interact(dt,hud.mining or mouse_mine or rt_window>0,place or (lt and !held))
 	rt_window = maxf(0,rt_window-dt)
@@ -312,7 +335,7 @@ func interact(dt,mining,building):
 	animate_pick(dt,mining)
 	var origin = cam.global_position
 	var hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin-cam.global_basis.z*5,3,[player.get_rid()]))
-	outline.visible = !hit.is_empty() and hit.collider!=guide.body
+	outline.visible = !hit.is_empty() and hit.collider.collision_layer==1
 	if !outline.visible:
 		progress = 0
 		return
@@ -343,5 +366,20 @@ func interact(dt,mining,building):
 			progress = 0
 
 func guide_cell(p):
-	var feet = Vector3i(guide.position.floor())
-	return p==feet or p==feet+Vector3i.UP or p==feet+Vector3i.DOWN
+	if village.reserved.has(p): return true
+	for person in people:
+		var feet = Vector3i(person.position.floor())
+		if p==feet or p==feet+Vector3i.UP or p==feet+Vector3i.DOWN: return true
+	return false
+
+func welcome():
+	if people.size()>1: return
+	village.data.family=true
+	for who in ["Marck","Maria","Sara"]:
+		var person=preload("res://guia.gd").new()
+		person.who=who
+		person.game=self
+		if !village.data.chats.has(who): village.data.chats[who]=[]
+		person.state.history=village.data.chats[who]
+		add_child(person)
+		people.append(person)

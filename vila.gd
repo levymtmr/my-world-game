@@ -1,0 +1,198 @@
+extends Node3D
+
+const CATALOG = {
+	"Casa":[4,2,"Abriga até 4 guardas","b94e37"],
+	"Serraria":[6,2,"Produz 1 tronco por minuto ativo","267e75"],
+	"Mercado":[5,3,"Maria troca 1 pedra por 2 frutos","eaac35"],
+	"Quartel":[6,5,"Permite recrutar pela orácula Lia","5064a2"]
+}
+var game
+var data = {"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
+var reserved = {}
+var soldiers = []
+var offer = ""
+
+func setup(g):
+	game = g
+	for title in data.lots:
+		build(title,data.lots[title])
+	for i in data.guards: soldier(i)
+
+func tick(dt):
+	if !data.lots.has("Serraria") or data.logs>=10: return
+	data.clock+=dt
+	while data.clock>=60 and data.logs<10:
+		data.clock-=60
+		data.logs+=1
+
+func catalog():
+	var lines = PackedStringArray(["Preços em troncos + pedras. Diga o nome da obra para pedir um orçamento."])
+	for title in CATALOG:
+		var spec = CATALOG[title]
+		var price = "%d + %d"%[spec[0],spec[1]]
+		if data.lots.has(title): price="pronto"
+		lines.append("%s  •  %s  •  %s"%[title,price,spec[2]])
+	return "\n".join(lines)
+
+func identify(t):
+	for title in CATALOG:
+		if game.guide.mentions(t,title.to_lower()+"|"+title.to_lower()+"s"): return title
+	if game.guide.mentions(t,"barraca|barracas|barraco|barracos|quarteis"): return "Quartel"
+	return ""
+
+func info(title):
+	var spec = CATALOG[title]
+	return "%s • %d troncos e %d pedras. %s. Você tem %d troncos e %d pedras."%[title,spec[0],spec[1],spec[2],game.bag[3],game.bag[2]]
+
+func location(title):
+	var d = Vector3(data.lots[title])-game.player.position
+	return "%s a %d m de você, em X %d, Z %d."%[title,roundi(d.length()),data.lots[title].x,data.lots[title].z]
+
+func talk(who,raw):
+	var t = game.guide.normalize(raw)
+	var last = offer
+	offer=""
+	var yes = t in ["sim","confirmo","pode","ok","aceito"]
+	if t in ["nao","cancelar","agora nao"]: return "Combinado. Nada foi gasto."
+	if game.guide.mentions(t,"familia|esposa|filha|marido|pais"):
+		return "Marck e Maria são casados. Sara, a filha adulta deles, organiza a guarda do vale."
+	if who=="Maria":
+		if game.guide.mentions(t,"troca|trocar|comprar|frutos|comida|mercado") or (yes and last=="trade"):
+			if !data.lots.has("Mercado"): return "Peça um mercado ao meu marido, Marck. Lá vou trocar uma pedra por dois frutos."
+			if game.bag[2]<1: return "Traga uma pedra para a troca."
+			if yes:
+				game.bag[2]-=1
+				game.bag[6]+=2
+				return "Dois frutos na mochila! Fale com Lia para guardar um na despensa."
+			offer="trade"
+			return "Uma pedra por dois frutos. Confirma a troca? (sim ou não)"
+		return "Sou Maria, esposa de Marck. Cuido das trocas. Pergunte sobre o mercado ou minha família."
+	if who=="Sara":
+		if game.guide.mentions(t,"recrutar|recrutamento|guarda|guardas|quartel|exercito|soldado|soldados") or (yes and last=="guard"):
+			return "Eu coordeno a guarda. Lia confere casa, quartel e provisões. Diga ‘recrutar’ a ela e confirme a chegada."
+		return "Sou Sara, filha de Maria e Marck. Coordeno a guarda. Pergunte como recrutar ou sobre minha família."
+	if game.guide.mentions(t,"coletar|retirar|recolher|buscar"):
+		if !data.lots.has("Serraria"): return "Primeiro precisamos construir uma serraria."
+		var amount = data.logs
+		game.bag[3]+=amount
+		data.logs=0
+		return "Retirou %d troncos. A serraria armazena até 10."%amount
+	var title = last if yes else identify(t)
+	if !CATALOG.has(title): return catalog()
+	if data.lots.has(title):
+		return location(title)+" "+("Diga retirar para receber %d troncos."%data.logs if title=="Serraria" else CATALOG[title][2]+".")
+	if game.guide.state.village=="": return "Funde a vila com Lia antes da primeira obra. "+info(title)
+	var spec = CATALOG[title]
+	if game.bag[3]<spec[0] or game.bag[2]<spec[1]: return info(title)+" Faltam materiais."
+	if !yes:
+		offer=title
+		return info(title)+" Construir no primeiro terreno disponível perto da praça? (sim ou não)"
+	var lot = find_lot()
+	if lot==Vector3i.ZERO: return "Não encontrei terreno livre. Abra uma clareira plana de 5 × 5 perto da praça."
+	game.bag[3]-=spec[0]
+	game.bag[2]-=spec[1]
+	data.lots[title]=lot
+	build(title,lot)
+	game.chime(610)
+	return "Obra concluída! "+location(title)
+
+func find_lot():
+	# Check natural ground, headroom and existing player edits before spending.
+	for r in range(5,21):
+		for i in range(-r,r+1):
+			for edge in [Vector2i(i,r),Vector2i(r,i),Vector2i(-r,i),Vector2i(i,-r)]:
+				var x = 24+edge.x
+				var z = 28+edge.y
+				if z>44 or x>44 or x<3: continue
+				var y = 30
+				while y>1 and !game.world.blocks.has(Vector3i(x,y,z)): y-=1
+				var base = Vector3i(x,y+1,z)
+				if clear_lot(base): return base
+				if clear_lot(base+Vector3i.UP): return base+Vector3i.UP
+	return Vector3i.ZERO
+
+func clear_lot(base):
+	if base.y>25: return false
+	for x in range(-2,3):
+		for z in range(-2,3):
+			var p = base+Vector3i(x,0,z)
+			if reserved.has(p) or game.guide_cell(p): return false
+			var ground = p+Vector3i.DOWN
+			if !game.world.blocks.has(ground): ground+=Vector3i.DOWN
+			if game.world.blocks.get(ground,0) not in [1,2,6] or game.world.changes.has(ground): return false
+			if game.world.changes.has(p+Vector3i.DOWN): return false
+			for y in 5:
+				var q = p+Vector3i.UP*y
+				if game.world.blocks.has(q) or game.guide_cell(q) or reserved.has(q): return false
+				if Vector3(q).distance_to(game.player.position)<2: return false
+	return true
+
+func piece(root,p,size,color,solid=true):
+	game.box(root,p,size,color)
+	if solid:
+		var shape = CollisionShape3D.new()
+		shape.shape=BoxShape3D.new()
+		shape.shape.size=size
+		root.add_child(shape)
+		shape.position=p
+
+func build(title,base):
+	var root = StaticBody3D.new()
+	root.collision_layer=2
+	add_child(root)
+	root.position=Vector3(base)+Vector3(.5,0,.5)
+	for x in range(-2,3):
+		for z in range(-2,3):
+			if !game.world.blocks.has(base+Vector3i(x,-1,z)):
+				piece(root,Vector3(x,-.5,z),Vector3.ONE,"766d62")
+			for y in range(-2,5): reserved[base+Vector3i(x,y,z)]=true
+	var roof = CATALOG[title][3]
+	var wood = "804632"
+	for side in [-1,1]:
+		for end in [-1,1]:
+			piece(root,Vector3(side*1.65,1.4,end*1.65),Vector3(.29,2.8,.29),wood)
+		if title in ["Casa","Quartel"]:
+			var wall = "e6be87" if title=="Casa" else "778398"
+			piece(root,Vector3(side*1.65,1.3,0),Vector3(.2,2.6,3.25),wall)
+			piece(root,Vector3(side*1.15,1.3,1.65),Vector3(1,2.6,.2),wall)
+			piece(root,Vector3(side*1.15,1.5,1.77),Vector3(.62,.7,.06),"27485b",false)
+			piece(root,Vector3(side*1.15,1.5,1.82),Vector3(.07,.7,.05),wood,false)
+	if title in ["Casa","Quartel"]:
+		piece(root,Vector3(0,1.3,-1.65),Vector3(3.3,2.6,.2),"b29878")
+	if title=="Mercado":
+		piece(root,Vector3(0,.48,1.35),Vector3(3.2,.96,.7),wood)
+		for i in 7:
+			piece(root,Vector3((i-3)*.42,1.12,1.35),Vector3.ONE*.32,["f34a39","9cc94c","ffb747"][i%3],false)
+	if title=="Serraria":
+		for i in 3:
+			piece(root,Vector3(-1+i*.6,.28,-.5),Vector3(.54,.56,2.5),"a7673d")
+			piece(root,Vector3(-1+i*.6,.28,.76),Vector3(.4,.4,.04),"edbf82",false)
+	if title=="Quartel":
+		piece(root,Vector3(0,2.75,0),Vector3(4,.35,4),roof)
+		for i in 5:
+			for side in [-1,1]:
+				piece(root,Vector3((i-2)*.82,3.16,side*1.77),Vector3(.48,.52,.48),"929aaa")
+	else:
+		for i in 5:
+			piece(root,Vector3(0,2.78+i*.34,0),Vector3(4.35-i*.82,.36,4.25),roof)
+		if title=="Mercado":
+			for i in 7:
+				piece(root,Vector3((i-3)*.59,2.5,2.05),Vector3(.59,.38,.15),"fff0ce" if i%2 else roof,false)
+	var label = Label3D.new()
+	root.add_child(label)
+	label.text=title
+	label.position=Vector3(0,2.28,2.17)
+	label.pixel_size=.008
+	label.outline_size=10
+
+func soldier(i):
+	var root = Node3D.new()
+	add_child(root)
+	root.position=Vector3(data.lots.Quartel)+Vector3(-.85+i*.9,2.93,.5)
+	soldiers.append(root)
+	for side in [-1,1]:
+		game.box(root,Vector3(.12*side,.23,0),Vector3(.19,.46,.22),"283748")
+	game.box(root,Vector3(0,.75,0),Vector3(.57,.65,.36),"426cb3")
+	game.box(root,Vector3(0,1.28,0),Vector3(.46,.45,.42),"d49564")
+	game.box(root,Vector3(0,1.51,0),Vector3(.53,.2,.5),"b8c6d7")
+	game.box(root,Vector3(0,1.32,.22),Vector3(.36,.06,.03),"253040")

@@ -28,7 +28,7 @@ func _ready():
 func layout():
 	s = get_viewport_rect().size
 	joy = Vector2(174,s.y-160)
-	buttons = {"Minerar":Vector2(s.x-138,s.y-147),"Pular":Vector2(s.x-118,s.y-298),"Colocar":Vector2(s.x-280,s.y-108),"Comer":Vector2(s.x-270,s.y-247)}
+	buttons = {"Clarão":Vector2(s.x-260,s.y-386),"Minerar":Vector2(s.x-138,s.y-147),"Pular":Vector2(s.x-118,s.y-298),"Colocar":Vector2(s.x-280,s.y-108),"Comer":Vector2(s.x-270,s.y-247)}
 	menu_rects.clear()
 	for i in 3: menu_rects.append(Rect2(96,s.y*.5-50+i*86,384,72))
 	slots.clear()
@@ -74,6 +74,7 @@ func touch(e):
 			game.slot = i+1
 			return
 	for key in buttons:
+		if key=="Clarão" and !game.cycle.dark: continue
 		if e.position.distance_to(buttons[key])<65:
 			match key:
 				"Minerar":
@@ -82,6 +83,7 @@ func touch(e):
 				"Pular": game.jump = true
 				"Colocar": game.place = true
 				"Comer": game.eat()
+				"Clarão": game.cycle.pending=true
 			return
 	if e.position.x<s.x*.36 and e.position.y>s.y*.45:
 		fingers[e.index] = "move"
@@ -128,9 +130,12 @@ func _draw():
 			label_at(Vector2(x+26,s.y-72),"LB / RB trocar bloco    Start pausar",17)
 		return
 	if chat.visible: return
-	if game.guide.nearby:
+	if game.bonds.remaining>0:
+		panel(Rect2(s.x*.5-440,150,880,50),INK)
+		label_at(Vector2(s.x*.5,183),game.bonds.caption,19,MINT,true)
+	if game.speaker!=null:
 		panel(chat.prompt,INK)
-		label_at(chat.prompt.get_center()+Vector2(0,8),"Falar com Lia   •   Y / F",22,MINT,true)
+		label_at(chat.prompt.get_center()+Vector2(0,8),"Falar com "+game.speaker.who+"   •   Y / F",22,MINT,true)
 	panel(Rect2(62,34,298,90),INK)
 	for i in 2:
 		var y = 57+i*40
@@ -141,6 +146,10 @@ func _draw():
 	panel(Rect2(s.x*.5-98,34,196,48),INK)
 	var realm = game.guide.state
 	label_at(Vector2(s.x*.5,66),"Despensa   %d"%realm.stock if realm.village!="" else "Fale com Lia",21,GOLD,true)
+	panel(Rect2(s.x-404,34,248,48),INK)
+	label_at(Vector2(s.x-280,66),game.cycle.clock_text,19,MINT,true)
+	if game.cycle.dark and game.cycle.protected_here():
+		label_at(Vector2(s.x-280,111),"Luz de Lia",18,GOLD,true)
 	panel(Rect2(s.x-132,32,72,72),INK)
 	for x in [s.x-108,s.x-91]: draw_rect(Rect2(x,53,8,30),Color.WHITE)
 	var mid = s*.5
@@ -148,6 +157,11 @@ func _draw():
 		draw_line(mid-axis*10,mid+axis*10,INK,5)
 		draw_line(mid-axis*10,mid+axis*10,Color.WHITE,2)
 	if game.progress>0: draw_arc(mid,24,-PI/2,TAU*game.progress-PI/2,48,GOLD,5)
+	if realm.village!="" and !game.village.data.family and game.timer<=0:
+		var ready = game.bag[3]>=4 and game.bag[2]>=2 and game.bag[6]+realm.stock>=3
+		var note = "Família • Troncos %d/4   Pedra %d/2   Frutos %d/3"%[mini(4,game.bag[3]),mini(2,game.bag[2]),mini(3,game.bag[6]+realm.stock)]
+		panel(Rect2(mid.x-238,88,476,40),INK)
+		label_at(Vector2(mid.x,115),"Fale com Lia • receber família" if ready else note,19,MINT,true)
 	if game.timer>0: label_at(Vector2(mid.x,131),game.message,24,GOLD,true)
 	for i in 5:
 		var r = slots[i]
@@ -161,8 +175,10 @@ func _draw():
 		draw_arc(joy,100,0,TAU,64,Color("ffffff88"),3)
 		draw_circle(joy+motion*64,41,Color("e6fffccd"))
 		for key in buttons:
+			if key=="Clarão" and !game.cycle.dark: continue
 			var pos = buttons[key]
 			var radius = 63 if key=="Minerar" else 55
 			draw_circle(pos,radius,Color("102635b0"))
 			draw_arc(pos,radius,0,TAU,64,GOLD if key=="Minerar" else Color("ffffff99"),3)
-			label_at(pos+Vector2(0,6),key+(" %d"%game.bag[6] if key=="Comer" else ""),19,Color.WHITE,true)
+			var caption=str(ceili(game.cycle.cooldown))+" s" if key=="Clarão" and game.cycle.cooldown>0 else key
+			label_at(pos+Vector2(0,6),caption+(" %d"%game.bag[6] if key=="Comer" else ""),19,Color.WHITE,true)

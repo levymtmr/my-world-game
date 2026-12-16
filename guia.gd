@@ -1,5 +1,13 @@
 extends Node3D
 
+var who = "Lia"
+const ROLES = {"Lia":"Orácula","Marck":"Construtor","Maria":"Mercadora","Sara":"Capitã"}
+const HELLO = {
+	"Lia":"Sou Lia, orácula e estudiosa de Âmbar. Somos os dois primeiros. Funde uma vila e pergunte como receber a família de Marck.",
+	"Marck":"Sou Marck, o construtor. Diga catálogo ou peça uma casa, serraria, mercado ou quartel. Trabalho com troncos e pedras.",
+	"Maria":"Bem-vindo! Sou Maria, esposa de Marck e mãe de Sara. Quando tivermos um mercado, farei trocas com você.",
+	"Sara":"Sou Sara, filha de Marck e Maria. Já sou adulta e coordeno a guarda. Quer saber como recrutar?"
+}
 var game
 var body = StaticBody3D.new()
 var nearby = false
@@ -8,17 +16,22 @@ var marker = Label3D.new()
 
 func _ready():
 	# Find an open spot even in a previously edited world.
-	var spots = [Vector2i(26,26),Vector2i(22,26),Vector2i(25,25),Vector2i(23,25)]
-	for cell in spots:
-		var feet = Vector3i(cell.x,9,cell.y)
-		if game.world.blocks.has(feet+Vector3i.DOWN) and !game.world.blocks.has(feet) and !game.world.blocks.has(feet+Vector3i.UP):
-			position = Vector3(feet)+Vector3(.5,0,.5)
-			break
-	if position==Vector3.ZERO:
-		var y = 31
-		while y>0 and !game.world.blocks.has(Vector3i(26,y,26)):
-			y-=1
-		position = Vector3(26.5,y+1,26.5)
+	var center = {"Lia":Vector2i(26,26),"Marck":Vector2i(22,26),"Maria":Vector2i(21,30),"Sara":Vector2i(27,30)}[who]
+	for r in 12:
+		for x in range(-r,r+1):
+			for z in range(-r,r+1):
+				if maxi(abs(x),abs(z))!=r: continue
+				for y in [9,10,8,11,7,12]:
+					var feet = Vector3i(center.x+x,y,center.y+z)
+					if game.world.blocks.get(feet+Vector3i.DOWN,0) not in [1,2,6]: continue
+					if Vector3(feet).distance_to(game.player.position-Vector3(.5,0,.5))<.9: continue
+					if game.world.blocks.has(feet) or game.world.blocks.has(feet+Vector3i.UP) or game.guide_cell(feet): continue
+					if feet.x==24 and feet.z==28: continue
+					position = Vector3(feet)+Vector3(.5,0,.5)
+					break
+				if position!=Vector3.ZERO: break
+			if position!=Vector3.ZERO: break
+		if position!=Vector3.ZERO: break
 	add_child(body)
 	body.collision_layer = 2
 	var shape = CollisionShape3D.new()
@@ -53,16 +66,32 @@ func _ready():
 	marker.font_size = 40
 	marker.pixel_size = .004
 	marker.outline_size = 10
-	marker.text = "Lia"
+	marker.text = who
+	if who=="Marck":
+		part(0,1.32,.27,.49,.21,.09,"653425")
+		part(0,.91,.215,.44,.44,.055,"7c462b")
+	elif who=="Maria":
+		part(0,.52,0,.7,.66,.48,"963751")
+		part(0,1.61,-.32,.68,.57,.34,"ac543c")
+	elif who=="Sara":
+		part(0,1.55,-.38,.25,.66,.26,"4d2a25")
+		part(0,.89,.22,.43,.36,.065,"9aafcd")
+	else:
+		part(0,.43,0,.69,.77,.49,"443681")
+		part(0,1.04,.26,.12,.14,.04,"ffe085")
 
 func part(x,y,z,w,h,d,c):
+	if c=="22aaa1" or c=="197e86": c={"Lia":"7855bd","Marck":"c66c2f","Maria":"c44460","Sara":"315584"}[who]
+	if y>=1.79 and who!="Marck":
+		if y==1.87 and who!="Lia": return
+		c={"Lia":"513998","Maria":"f9d68d","Sara":"60799c"}[who]
 	game.box(self,Vector3(x,y,z),Vector3(w,h,d),c)
 
 func update_range():
 	var diff = game.player.position-position
 	rotation.y = atan2(diff.x,diff.z)
 	marker.visible = diff.length()<12
-	nearby = diff.length()<=3.6 and game.get_world_3d().direct_space_state.intersect_ray(
+	nearby = diff.length()<=3.9 and game.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(game.cam.global_position,position+Vector3.UP*1.5,1,[game.player.get_rid()])).is_empty()
 
 var state = {
@@ -103,6 +132,7 @@ func step():
 	if state.village=="":
 		state.pending="found"
 		return "Vamos fundar uma vila?"
+	if !game.village.data.family: return "Diga ‘receber família’ para conferir os recursos que faltam."
 	if state.stock==0: return "Nossa despensa está vazia. Colha frutos e me peça para guardar comida."
 	if quest<2:
 		state.topic="missao"
@@ -114,8 +144,40 @@ func propose(action,question):
 	state.pending=action
 	return question+" (sim ou não)"
 
+func arrivals(guard,approved=false):
+	var town=game.village
+	if state.village=="": return "Primeiro precisamos fundar a vila. Diga ‘vamos fundar uma vila’ e escolha o nome."
+	if guard:
+		if !town.data.family: return "Antes da guarda precisamos receber a família de Marck. "+arrivals(false)
+		if town.data.guards>=4: return "Já temos os quatro guardas que a casa comporta."
+		var missing=[]
+		for title in ["Casa","Quartel"]:
+			if !town.data.lots.has(title): missing.append(title)
+		if state.stock<1: missing.append("1 fruto na despensa")
+		if !missing.is_empty(): return "Para trazer um guarda ainda falta: "+", ".join(missing)+". Peça as obras a Marck e me diga ‘guardar fruto’ para abastecer a despensa."
+		if !approved: return propose("guard","Casa e quartel prontos. Há %d frutos na despensa. Usar 1 para receber um guarda sob o comando de Sara?"%state.stock)
+		state.stock-=1
+		town.soldier(town.data.guards)
+		town.data.guards+=1
+		return "Chegou um guarda. Temos %d de 4 postos ocupados."%town.data.guards
+	if town.data.family: return "Marck, Maria e Sara já estão aqui. Para receber um guarda, diga ‘recrutar’."
+	var fruit=state.stock+game.bag[6]
+	var summary="Marck, Maria e Sara precisam de 4 troncos, 2 pedras e 3 frutos. "
+	if game.bag[3]<4 or game.bag[2]<2 or fruit<3:
+		return summary+"Faltam %d troncos, %d pedras e %d frutos. Conto a mochila e a despensa. Volte e diga ‘receber família’."%[maxi(0,4-game.bag[3]),maxi(0,2-game.bag[2]),maxi(0,3-fruit)]
+	var from_bag=mini(3,game.bag[6])
+	if !approved: return propose("family",summary+"Usar os materiais e %d frutos da mochila mais %d da despensa para trazê-los agora?"%[from_bag,3-from_bag])
+	game.bag[3]-=4
+	game.bag[2]-=2
+	game.bag[6]-=from_bag
+	state.stock-=3-from_bag
+	game.welcome()
+	game.chime(670)
+	return "Somos cinco! Marck está à esquerda do ponto inicial. Maria e Sara estão do outro lado da clareira. Pergunte a Marck pelo catálogo."
+
 func confirm(action):
 	match action:
+		"family","guard": return arrivals(action=="guard",true)
 		"stock":
 			if game.bag[6]<1: return "Você não tem frutos na mochila. Vamos colher primeiro."
 			game.bag[6]-=1
@@ -139,6 +201,12 @@ func confirm(action):
 	return step()
 
 func respond(raw):
+	var social = game.bonds.talk(game,who,normalize(raw))
+	if social!="":
+		state.pending=""
+		game.village.offer=""
+		return social
+	if who!="Lia": return game.village.talk(who,raw)
 	var t = normalize(raw)
 	var pending = state.pending
 	state.pending=""
@@ -158,6 +226,28 @@ func respond(raw):
 		if cleaned.to_lower().begins_with(prefix):
 			state.leader=cleaned.substr(prefix.length()).split(",")[0].left(24).strip_edges()
 			return "Prazer, %s. Eu sou Lia. Somos os dois primeiros aqui. "%state.leader+step()
+	if t=="noite" or (mentions(t,"noite") and !mentions(t,"boa noite")) or mentions(t,"sombras|sombra|ciclo|noites|anoitecer|horas|clarao|monstros|criaturas"):
+		return "Das 19h às 5h, duas sombras aladas e um vulto perseguem viajantes. Clarão afasta as próximas por magia. Use B ou Q. Acenda minha lanterna para proteger a praça."
+	if mentions(t,"recrutar|recrutamento|receber guarda|receber um guarda|trazer guarda|novo guarda|novo soldado"):
+		return arrivals(true)
+	if mentions(t,"receber familia|receber a familia|convidar|chegada|novos moradores|novos habitantes|novos npcs|trazer a familia|acolher|condicoes"):
+		return arrivals(game.village.data.family and !mentions(t,"familia|marck|maria|sara"))
+	if !game.village.data.family and mentions(t,"marck|mack|construtor|maria|sara|familia|mercado|serraria|quartel|catalogo|comprar casa"):
+		return arrivals(false)
+	if mentions(t,"marck|mack|construtor|catalogo|obras|construcoes"):
+		return "Marck está à esquerda da praça inicial. Fale com ele para comprar. "+game.village.catalog()
+	if mentions(t,"maria|mercadora"):
+		return "Maria é esposa de Marck e mãe de Sara. Ela troca pedra por frutos depois que o mercado fica pronto."
+	if mentions(t,"sara|recrutar|guardas|exercito|soldados"):
+		return "Sara, filha adulta de Marck e Maria, dirige a guarda. Diga recrutar para eu conferir casa, quartel e 1 fruto da despensa. Temos %d de 4."%game.village.data.guards
+	if mentions(t,"oracula|saber|conhecimento|estudiosa|biblioteca"):
+		return "Estudo a história de Âmbar. Posso explicar os povos, construções, recursos, atributos, missões e a guarda. Sobre o que quer aprender?"
+	if mentions(t,"recursos|inventario|materiais"):
+		return "Na mochila há %d troncos, %d pedras, %d âmbares e %d frutos. Extraia troncos das árvores e pedra abaixo da terra."%[game.bag[3],game.bag[2],game.bag[5],game.bag[6]]
+	var building = game.village.identify(t)
+	if building!="" and !mentions(t,"fundar|chamada|chamado"):
+		if game.village.data.lots.has(building): return game.village.location(building)+" "+game.village.CATALOG[building][2]+"."
+		return "Marck pode construir. "+game.village.info(building)
 	if mentions(t,"meu nome|quem sou eu"):
 		return "Você é %s, quem governa estas terras."%state.leader if state.leader!="" else "Ainda não me disse. Pode escrever ‘me chamo…’."
 	if state.village=="":
@@ -181,11 +271,12 @@ func respond(raw):
 	if mentions(t,"nome da vila|nome do reino|nome do povoado") and state.village!="":
 		return "Chamamos nossas terras de %s. Foi você quem escolheu."%state.village
 	if mentions(t,"quem e voce|seu nome|sua historia|sobre voce") or t in ["nome","name"]:
-		return "Sou Lia. Sei ler as pedras e cuidar de uma horta. Você lidera, mas se faltar comida vou cobrar até do rei."
+		return "Sou Lia, orácula de Âmbar. Estudo as pedras, os povos e as artes do vale. Você lidera, mas se faltar comida vou cobrar até do rei."
 	if mentions(t,"qual e o meu papel|meu papel|responsavel|meu dever"):
 		return "Você governa estas terras. Eu cuido da despensa. Se partilharmos um fruto a cada três minutos, recuperamos energia. Se faltar, a fome aumenta."
 	if mentions(t,"quem somos|so nos|sozinhos|populacao|habitantes|quantos|filhos|familia|moradores"):
-		return "Somos dois, você e eu. Somos os fundadores. Antes de receber mais gente, quero ter certeza de que há comida e abrigo."
+		if !game.village.data.family: return "Somos dois, você e eu. Pergunte como receber a família."
+		return "Somos %d. Você e eu fundamos o vale, depois chegaram Marck, Maria e Sara. Temos %d guardas."%[5+game.village.data.guards,game.village.data.guards]
 	if mentions(t,"estou bem|to bem|estou feliz|tambem estou bem"):
 		return "Que bom! Então vamos aproveitar o dia. "+step()
 	if mentions(t,"medo|preocupado|preocupada|triste|cansado|cansada"):
@@ -253,7 +344,7 @@ func found(value):
 	state.village=title
 	state.topic="vila"
 	game.chime(520)
-	return "%s! Vou gravar esse nome na primeira pedra. Somos dois e precisamos comer. Pergunte sobre a despensa."%title
+	return "%s! Vou gravar esse nome na primeira pedra. Pergunte como receber a família de Marck."%title
 
 func mining_level():
 	return mini(5,int(state.mined/10))

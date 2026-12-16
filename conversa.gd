@@ -1,4 +1,5 @@
 extends Node2D
+var npc
 var hud
 var entry = LineEdit.new()
 var reply = RichTextLabel.new()
@@ -37,19 +38,22 @@ func _process(_dt):
 
 func open():
 	var g = hud.game
-	if !g.guide.nearby: return
+	npc=g.speaker
+	if npc==null or !npc.nearby: return
+	g.village.offer=""
+	entry.placeholder_text="Escreva para "+npc.who+"…"
 	saved_angles = Vector2(g.player.rotation.y,g.cam.rotation.x)
-	var dir = g.guide.position+Vector3.UP*1.1-g.cam.global_position
+	var dir = npc.position+Vector3.UP*1.1-g.cam.global_position
 	g.player.rotation.y = atan2(-dir.x,-dir.z)
 	g.cam.rotation.x = asin(dir.normalized().y)-.17
 	g.clear_actions()
 	g.pick.hide()
 	g.outline.hide()
-	g.guide.marker.hide()
+	for person in g.people: person.marker.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show()
-	if g.guide.state.history.is_empty():
-		g.guide.state.history.append(["Lia","Somos só nós dois neste vale. Eu sou Lia. Como devo chamar você? Pode dizer ‘me chamo…’ ou me contar seus planos."])
+	if npc.state.history.is_empty():
+		npc.state.history.append([npc.who,npc.HELLO[npc.who]])
 	refresh()
 	if !OS.has_feature("mobile"): focus_chat()
 
@@ -74,8 +78,8 @@ func focus_chat():
 
 func refresh():
 	reply.clear()
-	for line in hud.game.guide.state.history:
-		reply.push_color(hud.MINT if line[0]=="Lia" else hud.GOLD)
+	for line in npc.state.history:
+		reply.push_color(hud.MINT if line[0]==npc.who else hud.GOLD)
 		reply.add_text(line[0]+"   ")
 		reply.pop()
 		reply.add_text(line[1]+"\n")
@@ -91,10 +95,10 @@ func send(raw):
 	if word.to_lower() in ["tchau","bye","/bye","sair"]:
 		close()
 		return
-	var guide = hud.game.guide
+	var guide = npc
 	var history = guide.state.history
 	history.append(["Você",word])
-	history.append(["Lia",guide.respond(word)])
+	history.append([npc.who,guide.respond(word)])
 	while history.size()>60: history.pop_front()
 	refresh()
 	hud.game.save()
@@ -128,10 +132,10 @@ func handle(e):
 
 func _draw():
 	hud_panel(Rect2(0,0,900,height),Color("0c2131f7"))
-	text_at(Vector2(24,34),"Lia   •   Cofundadora",21,hud.MINT,false)
+	text_at(Vector2(24,34),npc.who+"   •   "+npc.ROLES[npc.who],21,hud.MINT,false)
 	var state = hud.game.guide.state
 	var title = state.village if state.village!="" else "Vale sem nome"
-	text_at(Vector2(500,34),title+"   /   2 habitantes",17,Color("c2d4df"),true)
+	text_at(Vector2(500,34),title+"   /   %d habitantes"%(hud.game.people.size()+1+hud.game.village.data.guards),17,Color("c2d4df"),true)
 	text_at(Vector2(842,34),"Fechar",19,hud.GOLD,true)
 	draw_line(Vector2(24,46),Vector2(876,46),Color("355260"),1)
 	hud_panel(Rect2(738,height-72,138,56),hud.MINT)

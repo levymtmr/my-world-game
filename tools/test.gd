@@ -5,6 +5,7 @@ func _initialize():
 func run():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+	game.set_process_input(false) # Only inject the scripted inputs, never the desktop mouse.
 	await process_frame
 	await process_frame
 	var render = DisplayServer.get_name()!="headless"
@@ -91,6 +92,7 @@ func run():
 	game.interact(.01,false,true)
 	assert(game.bag[5]==0)
 	game.bag[6] = 1
+	game.food = 70
 	game.eat()
 	assert(game.food==100)
 	for i in 3:
@@ -110,10 +112,154 @@ func run():
 	b.pressed = true
 	game._input(b)
 	assert(game.slot==1)
+	assert(game.people.size()==1)
+	assert(game.guide.respond("receber família").contains("Faltam"))
+	game.bag[3]=4
+	game.bag[2]=2
+	game.bag[6]=3
+	assert(game.guide.respond("receber família").contains("sim ou não"))
+	game.guide.respond("não")
+	assert(game.bag[3]==4 and game.people.size()==1)
+	game.guide.respond("receber família")
+	game.bag[3]=3
+	game.guide.respond("sim")
+	assert(game.people.size()==1 and game.bag[2]==2)
+	game.bag[3]=4
+	game.hud.reset()
+	game.player.position=game.SPAWN
+	game.player.rotation.y=-PI/4
+	game.cam.rotation.x=-.1
+	await physics_frame
+	await physics_frame
+	game._input(talk)
+	assert(chat.npc==game.guide and chat.visible)
+	chat.send("Lia, podemos receber a família de Marck?")
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/chegada.png")
+	chat.send("sim")
+	chat.close()
+	assert(game.people.size()==4 and game.bag[3]==0 and game.bag[6]==0)
+	game.guide.respond("receber família")
+	game.guide.respond("sim")
+	assert(game.people.size()==4 and realm.stock==3)
+	assert(game.guide.respond("recrutar").contains("Quartel"))
+	var marck = game.people[1]
+	var maria = game.people[2]
+	var sara = game.people[3]
+	game.hud.reset()
+	game.player.position=game.SPAWN
+	for person in [marck,maria,sara]:
+		var dir = person.position-game.player.position
+		game.player.rotation.y=atan2(-dir.x,-dir.z)
+		game.cam.rotation.x=-.12
+		await physics_frame
+		await physics_frame
+		assert(game.speaker==person)
+		game._input(talk)
+		assert(chat.visible and chat.npc==person)
+		chat.send("catálogo" if person==marck else "família")
+		assert(person.state.history.back()[0]==person.who)
+		if render and person==marck:
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://dist/marck.png")
+		chat.close()
+	assert(marck.respond("casa").contains("Faltam"))
+	game.bag[2]=30
+	game.bag[3]=30
+	marck.respond("casa")
+	marck.respond("não")
+	assert(game.village.data.lots.is_empty())
+	for title in game.village.CATALOG:
+		assert(marck.respond(title).contains("sim ou não"))
+		assert(marck.respond("sim").contains("concluída"))
+		assert(game.village.data.lots.has(title))
+	assert(game.bag[3]==9 and game.bag[2]==18)
+	game.village.tick(60)
+	marck.respond("retirar")
+	assert(game.bag[3]==10)
+	maria.respond("trocar")
+	maria.respond("sim")
+	assert(game.bag[2]==17 and game.bag[6]==2)
+	sara.respond("recrutar")
+	sara.respond("sim")
+	assert(game.village.data.guards==0)
+	game.guide.respond("recrutar")
+	game.guide.respond("não")
+	assert(game.village.data.guards==0)
+	game.guide.respond("recrutar")
+	game.guide.respond("sim")
+	assert(game.village.data.guards==1 and realm.stock==2)
+	assert(game.bonds.status()=="Solteiro")
+	game.bonds.tick(game,51)
+	assert(game.bonds.state.marriage==1)
+	assert(game.bonds.caption.contains("Marck"))
+	maria.respond("paquerar")
+	assert(game.bonds.state.interest=="")
+	sara.respond("vamos conversar")
+	sara.respond("vamos conversar")
+	assert(game.bonds.state.friends.Sara==1)
+	for i in 2:
+		game.time+=61
+		sara.respond("vamos conversar")
+	sara.respond("paquerar")
+	sara.respond("quero namorar")
+	assert(game.bonds.state.partner=="Sara")
+	game.time=200
+	game.player.position=game.SPAWN
+	game.player.rotation=Vector3.ZERO
+	game.cam.rotation.x=-.1
+	await physics_frame
+	await physics_frame
+	var cycle=game.cycle
+	assert(cycle.enemies.size()==3 and cycle.dark and cycle.protected_here())
+	var hp=game.hp
+	cycle.enemies[0].position=game.player.position+Vector3(0,1,-.95)
+	await physics_frame
+	await physics_frame
+	assert(game.hp>=hp)
+	game.guide.quest=1
+	cycle.enemies[0].position=game.player.position+Vector3(0,1,-.95)
+	await physics_frame
+	await physics_frame
+	assert(game.hp<hp)
+	game.guide.quest=2
+	if render:
+		cycle.enemies[0].position=game.player.position+Vector3(0,1.45,-3.1)
+		cycle.enemies[2].position=game.player.position+Vector3(-1.8,1.35,-3.2)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/noite.png")
+	var light_button = InputEventJoypadButton.new()
+	light_button.button_index=JOY_BUTTON_B
+	light_button.pressed=true
+	game._input(light_button)
+	await physics_frame
+	await physics_frame
+	assert(cycle.enemies.size()<3 and cycle.cooldown>4)
+	game.time=280
+	await physics_frame
+	await physics_frame
+	assert(!cycle.dark and cycle.enemies.is_empty())
+	if render:
+		game.vista.make_current()
+		game.vista.position=Vector3(24,26,49)
+		game.vista.look_at(Vector3(24,9,28))
+		game.hud.hide()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/vila.png")
 	game.menu(true)
 	var next = load("res://main.tscn").instantiate()
 	root.add_child(next)
 	assert(next.world.changes==game.world.changes and next.started and next.guide.quest==2)
 	assert(next.guide.state==realm)
+	assert(next.people.size()==4)
+	assert(next.bonds.state.partner=="Sara")
+	next.people[3].respond("terminar namoro")
+	assert(next.bonds.status()=="Solteiro")
+	assert(next.village.data==game.village.data and next.village.soldiers.size()==1)
 	print("PASS")
 	quit()

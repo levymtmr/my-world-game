@@ -30,12 +30,33 @@ Para Android use os templates oficiais 4.5.1, JDK 21, SDK Android 35 e build-too
 
 A versão inicial tem um mundo finito, uma partida local e controles padronizados. A instalação e o mapeamento precisam ser validados em hardware Android.
 
-## Os dois fundadores • 0.3.0
+## Os dois fundadores
 
 Fale com Lia perto do início da partida. Toque em Falar com Lia ou pressione Y ou F. Digite frases em português. Enter ou Enviar envia a mensagem. No controle, A abre a edição, X envia, o direcional vertical percorre o histórico e B fecha. O teclado virtual depende do Android. Durante a conversa, a simulação fica pausada.
 
 O diálogo local usa regras, memória de assunto e dados do mundo. A conversa fica no aparelho, limitada a 60 mensagens. Experimente “Me chamo Sol”, “Quero fundar uma vila chamada Pedra Azul”, “Você tem uma missão?”, “Onde?”, “Trouxe o âmbar”, “Guarde um fruto”, “Quem é Vargo?” e “Como estão meus atributos?”. Responda sim ou não às propostas. O nome do povoado e a decisão diplomática ficam gravados nesse mundo.
 
-Uma refeição a cada três minutos de jogo consome um fruto da despensa e recupera 22 de energia. Se faltar, a sequência de refeições volta a zero e o jogador perde 12 de energia. A população atual é fixa em dois. Nara e Vargo fazem parte da narrativa. Magia, combate, crescimento populacional, épocas e automação ainda não são sistemas jogáveis.
+Uma refeição a cada três minutos de jogo consome um fruto da despensa e recupera 22 de energia. Se faltar, a sequência de refeições volta a zero e o jogador perde 12 de energia. Nara e Vargo fazem parte da narrativa.
 
 A cada dez blocos minerados ou colocados, o atributo correspondente aumenta até o nível cinco. Mineração acelera a extração e construção reduz o custo de deslocamento. O gatilho RT minera um bloco por aperto e segurar o botão da tela permite minerar continuamente.
+
+## A primeira família • 0.4.0
+
+Aproxime-se e olhe para quem quer chamar. Cada personagem mantém seu próprio histórico. A orácula Lia confere todas as chegadas. Funde a vila, reúna 4 troncos, 2 pedras e 3 frutos e diga **receber família** a Lia. Ela usa primeiro os frutos da mochila e completa o custo com a despensa. Responda sim para consumir os recursos e receber Marck, Maria e Sara juntos. Uma recusa não gasta recursos.
+
+Diga **catálogo** ao construtor Marck. Peça o nome da obra e confirme com sim. Uma unidade de cada tipo pode ser erguida automaticamente em uma clareira livre de 5 × 5. As obras são permanentes.
+
+| Obra | Troncos | Pedras | Função |
+|---|---:|---:|---|
+| Casa | 4 | 2 | Aloja até quatro guardas |
+| Serraria | 6 | 2 | Produz um tronco por minuto de jogo, até dez. Diga retirar a Marck |
+| Mercado | 5 | 3 | Diga trocar a Maria para obter dois frutos por uma pedra |
+| Quartel | 6 | 5 | Com casa e um fruto na despensa, peça recrutar a Lia e confirme |
+
+Sara coordena a guarda. Cada guarda ocupa um posto no quartel e amplia o raio da luz de Lia em meio bloco. A guarda não patrulha nem aceita ordens táticas.
+
+O personagem começa solteiro. Marck e Maria são casados. Sua filha Sara e Lia são adultas. Use **vamos conversar** com cada morador para conhecer sua história. Há um intervalo de 60 segundos de jogo entre ganhos de amizade. Pergunte sobre **afinidade** e **sentimentos**. A partir de 2/3 de amizade com Lia ou Sara, tente **paquerar**. Com interesse mútuo e amizade 3/3, diga **namorar**. Para encerrar, use **terminar namoro**. As cenas de convivência são roteirizadas.
+
+## Noite
+
+Um ciclo dura cinco minutos de jogo ativo. Das 19h às 5h, duas sombras aladas e um vulto mais lento perseguem o jogador. O clarão dispersa criaturas a menos de seis blocos e recarrega em cinco segundos. Use o botão da tela, B ou Q. A missão da lanterna cria uma área segura ao redor de Lia. O horário é salvo. As criaturas são recriadas ao carregar uma partida noturna.
