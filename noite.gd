@@ -72,6 +72,7 @@ func tick(dt):
 		for i in range(enemies.size(),3): spawn(i)
 	if pending and cooldown<=0:
 		flash.light_energy=6
+		game.hud.pulse("Clarão")
 		game.chime(820)
 		cooldown=5
 		disperse(false)

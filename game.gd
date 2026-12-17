@@ -29,6 +29,19 @@ var target = Vector3i.ZERO
 var adjacent = Vector3i.ZERO
 var progress = 0.0
 var jump = false
+var jump_buffer=0.0
+var grace=0.0
+var quality=0
+const SCALES=[1.0,.9,.75]
+
+func set_quality(index):
+	quality=posmod(index,SCALES.size())
+	get_viewport().scaling_3d_scale=SCALES[quality]
+	get_viewport().msaa_3d=Viewport.MSAA_2X if quality==0 else Viewport.MSAA_DISABLED
+	if settings.get_value("video","quality",0)!=quality:
+		settings.set_value("video","quality",quality)
+		settings.save("user://audio.cfg")
+
 var place = false
 var held = false
 var message = ""
@@ -94,6 +107,7 @@ func _ready():
 	add_child(sound)
 	add_child(music)
 	settings.load("user://audio.cfg")
+	set_quality(settings.get_value("video","quality",0))
 	music.stream=preload("res://vale.wav")
 	music.volume_db=-17
 	if settings.get_value("audio","music",true): music.play()
@@ -228,6 +242,9 @@ func controller_changed(id,connected):
 
 func clear_actions():
 	combat.requested=false
+	combat.buffered=0.0
+	jump_buffer=0.0
+	grace=0.0
 	rt_window = 0
 	mouse_mine = false
 	jump = false
@@ -342,6 +359,7 @@ func eat():
 	if bag[6]>0 and food<100:
 		bag[6]-=1
 		food = minf(100,food+38)
+		hud.pulse("Comer")
 		chime(560)
 	else: tell("Colha os frutos vermelhos" if !bag[6] else "Você já está satisfeito")
 
@@ -454,6 +472,7 @@ func _physics_process(dt):
 	combat.tick(dt)
 	jobs.tick(dt)
 	cycle.tick(dt)
+	village.animate(dt)
 	drops.tick(dt)
 	look(stick(2)*dt*2.7)
 	var keys = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
@@ -462,7 +481,14 @@ func _physics_process(dt):
 	player.velocity.x = v.x
 	player.velocity.z = v.z
 	player.velocity.y -= 22*dt
-	if jump and player.is_on_floor(): player.velocity.y = 7.8
+	grace=.085 if player.is_on_floor() else maxf(0,grace-dt)
+	jump_buffer=.12 if jump else maxf(0,jump_buffer-dt)
+	if jump_buffer>0 and grace>0:
+		player.velocity.y=7.8
+		jump_buffer=0.0
+		grace=0.0
+		hud.pulse("Pular")
+		chime(315)
 	jump = false
 	var fall = player.velocity.y
 	player.move_and_slide()
@@ -525,11 +551,18 @@ func interact(dt,mining,building):
 			tell("Minere para obter blocos")
 		elif adjacent.x>=0 and adjacent.z>=0 and adjacent.x<48 and adjacent.z<48 and adjacent.y<32 and adjacent.y>0 and !guide_cell(adjacent) and !world.blocks.has(adjacent) and !AABB(player.position-Vector3(.3,0,.3),Vector3(.6,1.8,.6)).intersects(AABB(Vector3(adjacent),Vector3.ONE)):
 			world.edit(adjacent,slot)
+			hud.pulse("Colocar")
+			combat.chips(hit.position,world.COLORS[slot],4)
 			bag[slot]-=1
 			guide.state.built+=1
 			chime(175)
+		else: tell("Espaço ocupado ou protegido")
 	elif mining and id and id!=7 and !guide_cell(p):
+		var before=progress
 		progress += dt*(1+.08*guide.mining_level())/[1,.35,.72,.55,.22,.9,.35,1,.18][id]
+		if before==0 or int(progress*4)>int(before*4):
+			combat.chips(hit.position+hit.normal*.06,world.COLORS[id],6 if progress>=1 else 2)
+			hud.pulse("Minerar")
 		if progress>=1:
 			rt_window = 0
 			world.edit(p,0)

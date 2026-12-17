@@ -15,6 +15,19 @@ var updater = preload("res://update.gd").new()
 var s: Vector2
 var joy: Vector2
 var buttons = {}
+var pulses={}
+var loot_time=0.0
+var loot_item=0
+var loot_count=0
+
+func pulse(key):
+	pulses[key]=.18
+
+func pickup(id):
+	loot_count=loot_count+1 if loot_time>0 and loot_item==id else 1
+	loot_item=id
+	loot_time=1.1
+
 var menu_rects = []
 var screen="home"
 var rows=[]
@@ -158,11 +171,17 @@ func submit():
 	status=""
 	show_list()
 
+func video_button():
+	return Rect2(275,s.y*.5-296,221,53)
+
 func music_button():
 	return Rect2(226,s.y*.5+255,270,48)
 
 func menu_input(e):
 	if screen=="home":
+		if ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and video_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_V) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y):
+			game.set_quality(game.quality+1)
+			return
 		if ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and music_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_M) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_X):
 			game.toggle_music()
 			return
@@ -292,6 +311,8 @@ func draw_menu():
 		label_at(Vector2(96,y-119),fit_title(game.campaign_title,395) if game.started else "Funde seu povoado com Lia",22)
 		for i in choices.size(): menu_button(i,choices[i])
 		label_at(Vector2(96,y+286),"v"+ProjectSettings.get_setting("application/config/version"),17,MINT)
+		panel(video_button(),Color("284655"))
+		label_at(video_button().get_center()+Vector2(0,7),"3D  %d%%   •   Y / V"%roundi(game.SCALES[game.quality]*100),19,MINT,true)
 		panel(music_button(),Color("284655"))
 		label_at(music_button().get_center()+Vector2(0,7),("Música ligada" if game.music.playing else "Música desligada")+"  •  X / M",18,MINT,true)
 		panel(Rect2(560,y-310,s.x-616,620),INK,28)
@@ -323,6 +344,7 @@ func touch(e):
 	for key in buttons:
 		if key=="Clarão" and !game.cycle.dark: continue
 		if e.position.distance_to(buttons[key])<65:
+			pulse(key)
 			match key:
 				"Minerar":
 					if game.combat.stats.gear:
@@ -340,7 +362,10 @@ func touch(e):
 		motion = ((e.position-joy)/74).limit_length()
 	else: fingers[e.index] = "look"
 
-func _process(_dt):
+func _process(dt):
+	loot_time=maxf(0,loot_time-dt)
+	for key in pulses:
+		pulses[key]=maxf(0,pulses[key]-dt)
 	queue_redraw()
 
 func label_at(p,t,size=22,c=Color.WHITE,center=false):
@@ -435,19 +460,28 @@ func _draw():
 	for axis in [Vector2.RIGHT,Vector2.UP]:
 		draw_line(mid-axis*10,mid+axis*10,INK,5)
 		draw_line(mid-axis*10,mid+axis*10,Color.WHITE,2)
+	if loot_time>0:
+		var p=mid+Vector2(0,74-14*(1-loot_time/1.1))
+		panel(Rect2(p-Vector2(86,22),Vector2(172,44)),INK)
+		game.pack.icon(self,loot_item,p-Vector2(62,0),14)
+		label_at(p+Vector2(11,7),"+%d  %s"%[loot_count,NAMES[loot_item]],19,MINT,true)
 	if game.progress>0: draw_arc(mid,24,-PI/2,TAU*game.progress-PI/2,48,GOLD,5)
 	if realm.village!="" and !game.village.data.family and game.timer<=0:
 		var ready = game.bag[3]>=4 and game.bag[2]>=2 and game.bag[6]+realm.stock>=3
 		var note = "Família • Troncos %d/4   Pedra %d/2   Frutos %d/3"%[mini(4,game.bag[3]),mini(2,game.bag[2]),mini(3,game.bag[6]+realm.stock)]
 		panel(Rect2(mid.x-238,88,476,40),INK)
 		label_at(Vector2(mid.x,115),"Fale com Lia • receber família" if ready else note,19,MINT,true)
-	if game.timer>0: label_at(Vector2(mid.x,131),game.message,24,GOLD,true)
+	if game.timer>0:
+		var width=ThemeDB.fallback_font.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+40
+		panel(Rect2(mid.x-width*.5,90,width,46),INK,15)
+		label_at(Vector2(mid.x,121),game.message,21,GOLD,true)
 	for i in 5:
 		var r = slots[i]
 		panel(r,GOLD if game.slot==game.bar[i] else INK)
 		panel(r.grow(-5),INK,10)
 		game.pack.icon(self,game.bar[i],r.position+Vector2(32,29),20)
 		label_at(r.position+Vector2(49,63),str(game.bag[game.bar[i]]),19,Color.WHITE,true)
+	panel(Rect2(mid.x-65,s.y-143,130,35),INK,10)
 	label_at(Vector2(mid.x,s.y-118),NAMES[game.slot],19,Color.WHITE,true)
 	if OS.has_feature("mobile") or !fingers.is_empty() or OS.has_feature("editor"):
 		draw_circle(joy,101,Color("10263577"))
@@ -457,7 +491,10 @@ func _draw():
 			if key=="Clarão" and !game.cycle.dark: continue
 			var pos = buttons[key]
 			var radius = 63 if key=="Minerar" else 55
-			draw_circle(pos,radius,Color("102635b0"))
+			var strength=pulses.get(key,0.0)/.18
+			radius-=int(strength*6)
+			draw_circle(pos,radius,Color("102635b0").lerp(Color("267c79ed"),strength))
+			if strength>0: draw_arc(pos,radius+12*(1-strength),0,TAU,48,Color(MINT,strength),3)
 			draw_arc(pos,radius,0,TAU,64,GOLD if key=="Minerar" else Color("ffffff99"),3)
 			var caption=str(ceili(game.cycle.cooldown))+" s" if key=="Clarão" and game.cycle.cooldown>0 else key
 			if key=="Minerar" and c.stats.gear: caption="Atacar"

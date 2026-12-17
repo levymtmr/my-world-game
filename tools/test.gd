@@ -12,6 +12,12 @@ func run():
 	if render:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://dist/menu.png")
+	var video=InputEventJoypadButton.new()
+	video.pressed=true
+	video.button_index=JOY_BUTTON_Y
+	for mode in [1,2,0]:
+		game._input(video)
+		assert(game.quality==mode and is_equal_approx(root.scaling_3d_scale,game.SCALES[mode]))
 	game.menu(false)
 	for i in 15: await physics_frame
 	assert(game.player.is_on_floor())
@@ -44,6 +50,7 @@ func run():
 	game.player.position.z-=2
 	for i in 45: game.drops.tick(1.0/60)
 	assert(game.bag[5]==1 and game.drops.items.is_empty())
+	assert(game.hud.loot_item==5 and game.hud.loot_time>0)
 	game.player.position=start_pos
 	assert(game.guide.nearby)
 	var talk = InputEventJoypadButton.new()
@@ -676,7 +683,35 @@ func run():
 	town.data.meat=1
 	town.data.meals=0
 	staff.assign("Sara",0)
+	town.animate(.2)
+	var mill=town.details.Serraria
+	assert(mill.working and mill.sparks[0].visible and town.details.Cozinha.working)
+	var angle=mill.moving.rotation.z
+	town.animate(.1)
+	assert(mill.moving.rotation.z!=angle)
+	if render:
+		restored.cycle.tick(0)
+		restored.hud.hide()
+		restored.vista.make_current()
+		restored.set_physics_process(false)
+		for lot_name in ["Serraria","Cozinha"]:
+			var center=town.details[lot_name].global_position+Vector3.UP*1.79
+			restored.vista.position=center+Vector3(-.35,.28,5.1)
+			restored.vista.look_at(center)
+			for frame in 4:
+				town.animate(.055)
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://dist/"+lot_name+".png")
+		restored.hud.show()
+		restored.cam.make_current()
+		restored.set_physics_process(true)
 	for n in 400: ai.tick(.05)
+	town.animate(.2)
+	assert(!mill.working and !mill.sparks[0].visible and !town.details.Cozinha.working)
+	town.damage("Serraria",300)
+	town.animate(.2)
+	assert(mill.broken.visible and mill.rate==0)
+	assert(town.repair("Serraria"))
 	assert(town.data.boards==2 and town.data.meals==3)
 	restored.cycle.dark=true
 	town.data.health.Sara=0
@@ -700,6 +735,24 @@ func run():
 		root.get_texture().get_image().save_png("res://dist/queda.png")
 	restored._input(btn)
 	assert(restored.death_time==0 and restored.hp==c.max_hp() and is_equal_approx(restored.cam.position.y,1.6))
+	c.equip(1)
+	c.cooldown=.09
+	c.requested=true
+	c.tick(.01)
+	assert(c.buffered>0 and !c.casting)
+	c.tick(.09)
+	assert(c.casting and c.buffered==0)
+	restored.cycle.dark=false
+	restored.time=20
+	restored.clear_actions()
+	restored.player.position=Vector3(24.5,9.055,28.5)
+	restored.player.velocity=Vector3.DOWN*3
+	restored.jump=true
+	for n in 6: restored._physics_process(1.0/60)
+	assert(restored.player.velocity.y>5 and restored.jump_buffer==0)
+	restored.jump=true
+	restored._physics_process(1.0/60)
+	assert(restored.player.velocity.y<7)
 	restored.queue_free()
 	await process_frame
 	await create_timer(.35).timeout

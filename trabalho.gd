@@ -94,6 +94,13 @@ func find_target(person,job):
 		var cell=Vector3i(target.position.floor()) if job==1 else data.lots[target]+Vector3i(0,0,3)
 		var path=game.residents.route(person.position,cell)
 		if path.is_empty(): continue
+		if job==2:
+			# Stand by the wheel so the blade and its feed remain visible.
+			var end=Vector3i(path.back().floor())
+			for x in range(end.x+1,cell.x+2):
+				var step=Vector3i(x,end.y,end.z)
+				if !game.residents.clear_cell(step) or town.reserved.has(step): break
+				path.append(Vector3(step)+Vector3(.5,0,.5))
 		targets[key]=target
 		paths[key]=path
 		return
@@ -145,7 +152,12 @@ func work(person,dt):
 		return true
 	var offset=(dest.position if job==1 else Vector3(data.lots[dest]))-person.position
 	person.facing=atan2(offset.x,offset.z)
-	person.limbs[1].rotation.x=-.85+.45*sin(game.time*5)
+	var swing=sin(game.time*5)
+	person.limbs[1].rotation.x=-.85+.45*swing
+	if job==2:
+		person.limbs[3].rotation.x=-.85-.45*swing
+	elif job==3:
+		person.limbs[1].rotation.z=.32*swing
 	if job==4:
 		data.study+=dt
 		status[key]="Pesquisa %d%%"%int(data.study*100/60)

@@ -132,3 +132,11 @@ Toque em Trocar na loja de Marck, use LB ou RB no controle ou Tab no teclado. Na
 | Oficina | 7 | 5 | Cada oficina ativa com pesquisador contribui para a pesquisa da vila. |
 
 Em Vila → Equipe atribua Oficina a um morador. Após 60 segundos de pesquisa, Corte preciso rende duas tábuas por tronco. Com outros 60 segundos, Conservas rende três refeições por carne. As descobertas são permanentes na campanha. Os pesquisadores são liberados ao concluir as duas etapas.
+
+## A vila em movimento • 0.11.0
+
+No menu, toque em 3D ou pressione V no teclado ou Y no controle. A opção de 100% usa a resolução da superfície do jogo com MSAA 2×. Os modos de 90% e 75% aliviam a carga gráfica e preservam a resolução da interface. A configuração fica salva no aparelho.
+
+A roda da serraria gira devagar durante a produção de troncos. Com um operador no posto e troncos disponíveis, a lâmina entra em ação e solta serragem. A cozinha solta vapor ao cozinhar, a oficina gira as engrenagens ao pesquisar e a enfermaria sinaliza os atendimentos. Janelas e chaminés indicam casas ocupadas. A balança acompanha o expediente do mercado e as bandeiras indicam as atividades do quartel e da cabana. A faixa vermelha indica uma obra inativa e o losango dourado indica um reforço.
+
+O jogo registra pulos até 120 ms antes de tocar o chão e aceita um salto por até 85 ms após sair de uma borda. Uma solicitação de ataque nos últimos 130 ms de recarga fica reservada até o fim do intervalo. A mineração e a colocação soltam fragmentos. Coletas próximas do mesmo recurso aparecem agrupadas na tela.

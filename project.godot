@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Vale de Âmbar"
-config/version="0.10.0"
+config/version="0.11.0"
 config/features=PackedStringArray("4.5", "Mobile")
 run/main_scene="res://main.tscn"
 config/icon="res://icon.svg"
@@ -16,6 +16,6 @@ window/handheld/orientation=0
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
-scaling_3d/scale=0.75
+scaling_3d/scale=1.0
 [input_devices]
 pointing/emulate_mouse_from_touch=false

@@ -13,6 +13,7 @@ const CATALOG = {
 const MAX_LIFE=200
 var problem=""
 var labels={}
+var details={}
 var game
 var data = {"tech":0,"study":0.0,"aid":0.0,"jobs":{},"work":{},"boards":0,"meat":0,"meals":0,"levels":{},"life":{},"health":{},"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
 var reserved = {}
@@ -42,6 +43,18 @@ func treat(dt):
 		game.residents.retry=0
 		game.tell("Enfermaria • "+person.who+" voltou com 50 PV")
 		return
+
+func animate(dt):
+	var staffed={}
+	var jobs=game.jobs
+	for worker in jobs.targets:
+		var dest=jobs.targets[worker]
+		if dest is String and jobs.paths[worker].is_empty() and data.health[worker]>0 and !game.cycle.dark:
+			staffed[dest]=true
+	for id in details:
+		var fx=details[id]
+		var distance=game.player.position.distance_squared_to(fx.global_position)
+		if distance<900: fx.animate(dt,staffed.has(id))
 
 func tick(dt):
 	treat(dt)
@@ -306,6 +319,11 @@ func build(id,base):
 	label.position=Vector3(0,2.28,2.17)
 	label.pixel_size=.008
 	label.outline_size=10
+	label.visibility_range_end=16
+	var fx=preload("res://detalhes.gd").new()
+	root.add_child(fx)
+	details[id]=fx
+	fx.setup(self,id)
 
 func soldier(i):
 	var root = Node3D.new()

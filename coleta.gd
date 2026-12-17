@@ -35,6 +35,7 @@ func tick(dt):
 			node.position=node.position.move_toward(target,dt*11)
 			if node.position.distance_to(target)<.3:
 				game.bag[entry.id]+=1
+				game.hud.pickup(entry.id)
 				if entry.id==5 and game.bag[5]==1: game.tell("Âmbar encontrado • Converse com Lia")
 				game.chime(730)
 				items.remove_at(i)

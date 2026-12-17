@@ -15,6 +15,7 @@ var cooldown=0.0
 var hurt=0.0
 var hit=0.0
 var requested=false
+var buffered=0.0
 var casting=false
 var lost=0
 var chest_cell=Vector3i.ZERO
@@ -211,6 +212,14 @@ func travel(s,dt):
 		s.node.queue_free()
 		shots.erase(s)
 
+func chips(p,color,count):
+	for i in count:
+		game.box(self,p,Vector3.ONE*randf_range(.04,.085),color)
+		var obj=get_child(-1)
+		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		obj.rotation=Vector3(randf(),randf(),randf())
+		effects.append({"node":obj,"v":Vector3(randf_range(-1,1),randf_range(.6,1.8),randf_range(-1,1)),"life":.26,"chip":true})
+
 func burst(p,id,count):
 	for i in count:
 		var obj=glow(self,p,randf_range(.045,.12),COLORS[id])
@@ -254,7 +263,10 @@ func tick(dt):
 	game.cam.rotation.z=sin(hurt*48)*hurt*.09
 	cooldown=maxf(0,cooldown-dt)
 	var id=stats.gear
-	if requested and id and cooldown<=0:
+	buffered=.135 if requested and id and cooldown<=.13 else maxf(0,buffered-dt)
+	if buffered>0 and id and cooldown<=0:
+		buffered=0
+		game.hud.pulse("Minerar")
 		cooldown=DELAY[id]
 		casting=true
 		game.chime([0,160,440,225][id])
@@ -282,6 +294,9 @@ func tick(dt):
 	for s in shots.duplicate(): travel(s,dt)
 	for fx in effects.duplicate():
 		fx.life-=dt
+		if fx.has("chip"):
+			fx.v.y-=12*dt
+			fx.node.rotation.x+=dt*8
 		fx.node.position+=fx.v*dt
 		fx.node.scale=Vector3.ONE*clampf(fx.life*5,.01,1)
 		if fx.life<=0:

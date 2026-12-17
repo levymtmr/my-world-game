@@ -39,11 +39,22 @@ shader_type spatial;
 varying vec3 pos;
 void vertex(){pos = VERTEX-NORMAL*0.001;}
 void fragment(){
-	vec3 tile = floor(pos*10.0);
+	vec3 tile = floor(pos*16.0);
+	float detail = 1.0-smoothstep(0.035,0.16,length(fwidth(pos)));
 	float n = fract(dot(fract(tile*vec3(.1031,.11369,.13787)),vec3(17.37,29.29,51.77)));
-	vec3 c = COLOR.rgb*(0.88+floor(n*4.0)*0.07);
+	vec3 region = floor(pos*4.0);
+	float patch = fract(dot(region,vec3(.414,.253,.631)));
+	vec3 c = pow(COLOR.rgb,vec3(1.9))*(.94+.12*patch+detail*(floor(n*5.0)-2.0)*.055);
+	if(COLOR.a>.55 && COLOR.a<.75){
+		float turf = step(.74+patch*.18,fract(pos.y));
+		c = mix(c,vec3(.27,.49,.055)*(.92+.15*n),turf);
+	}
+	if(COLOR.a>.75 && COLOR.a<.9){
+		float bark = fract(dot(tile.xz,vec2(.37,.69))+.05*floor(pos.y*3.0));
+		c *= 1.0+detail*(bark-.5)*.36;
+	}
 	if(COLOR.a<0.5){
-		c *= n>.53 ? vec3(1.1,1.5,1.1) : vec3(.42,.28,.36);
+		c = n>.55 ? vec3(1.0,.52,.033) : vec3(.3,.145,.06);
 		EMISSION = c*.55;
 	}
 	ALBEDO=c;
@@ -92,7 +103,8 @@ func rebuild(k):
 				for n in DIRS:
 					if blocks.has(p+n): continue
 					var c = Color(COLORS[id])
-					if id==6 and n!=Vector3i.UP: c = Color("976244")
+					if id==6 and n.y==0: c = Color("976244a6")
+					if id==3 and n.y==0: c.a=.82
 					if id==5: c.a = 0.2
 					var normal = Vector3(n)
 					var u = Vector3.RIGHT if n.y else Vector3.UP

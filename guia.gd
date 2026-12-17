@@ -31,6 +31,7 @@ func animate(dt,step):
 	for i in limbs.size():
 		var arm=i%2==1
 		var angle=swing*(-1 if i<2 else 1)*(-1 if arm else 1)
+		limbs[i].rotation.z=move_toward(limbs[i].rotation.z,0,dt*5)
 		limbs[i].rotation.x=lerpf(limbs[i].rotation.x,angle,minf(1,dt*20))
 	var recoil=sin(PI*impact/.36)
 	model.position.y=absf(swing)*.14+sin(game.time*3+who.length())*.016
