@@ -10,7 +10,7 @@ Explore um vale de 48 × 48 blocos e funde uma vila com Lia. Segure Minerar mira
 | Pular | Pular | A | Espaço |
 | Minerar | Segurar Minerar | RT | Botão esquerdo |
 | Construir | Colocar | LT | Botão direito |
-| Escolher bloco | Barra | LB e RB | 1 a 5 ou roda |
+| Escolher bloco ou equipamento | Barra rápida | LB e RB | 1 a 9 ou roda |
 | Comer | Comer | X | E |
 | Pausar | II | Start | Esc |
 
@@ -93,7 +93,7 @@ Mire no topo de um bloco de chão, abra a mochila e escolha Fabricar (C ou Start
 
 ## Combate e ficha • 0.6.0
 
-O baú inicial libera os três equipamentos de uma vez. Mire nele e toque em Abrir baú, use Y ou F. Toque em Trocar, pressione ↑ no direcional ou R para alternar. A picareta volta à mineração. Os demais itens substituem Minerar por Atacar, com RT ou clique esquerdo. Cada toque ou aperto inicia um ataque quando a recarga termina.
+O baú inicial libera os três equipamentos de uma vez. Mire nele e toque em Abrir baú, use Y ou F. Toque no item da barra rápida ou use LB e RB para alternar. A picareta volta à mineração. Os demais itens substituem Minerar por Atacar, com RT ou clique esquerdo. Cada toque ou aperto inicia um ataque quando a recarga termina.
 
 A espada acerta um arco frontal, o arco dispara flechas ilimitadas e o cajado lança uma bola de fogo que afeta as sombras próximas do impacto. A luz da praça e o clarão continuam disponíveis. Dispersar uma sombra com o clarão não dá XP.
 
@@ -143,6 +143,10 @@ O jogo registra pulos até 120 ms antes de tocar o chão e aceita um salto por a
 
 ## Interface móvel • 0.12.0
 
-O anel em torno do nível mostra a experiência. O sinal de mais indica pontos disponíveis. Toque nesse painel para abrir a ficha. Os botões ao lado abrem a mochila e alternam o equipamento. Vila fica junto ao relógio após a fundação. O botão de pausa fica no canto superior direito.
+O anel em torno do nível mostra a experiência. O sinal de mais indica pontos disponíveis. Toque nesse painel para abrir a ficha. O botão ao lado abre a mochila. Vila fica junto ao relógio após a fundação. O botão de pausa fica no canto superior direito.
 
 Ao usar o controle físico, os comandos virtuais dão lugar às dicas de controle. Toque na tela para recuperar os botões virtuais. As áreas de toque de pular, comer, colocar, minerar ou atacar e usar clarão são independentes. A barra rápida aceita seleção direta.
+
+## Barra rápida • 0.12.1
+
+Os cinco primeiros espaços mantêm a ordem definida na mochila. A picareta ocupa o sexto. Depois de abrir o baú inicial, aparecem espada, arco e cajado nos espaços 7 a 9. Toque no ícone, use LB e RB, a roda do mouse ou as teclas de 1 a 9. O contorno dourado indica a seleção. Com um equipamento selecionado, o traço verde marca o material usado por Colocar. Selecionar um bloco volta à picareta.

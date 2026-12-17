@@ -56,7 +56,7 @@ func _ready():
 		models.append(model)
 	make_models()
 	make_chest()
-	equip(stats.gear)
+	equip(stats.gear,game.tool_focus or stats.gear!=0)
 
 func make_chest():
 	chest_cell=stats.chest
@@ -103,6 +103,7 @@ func make_chest():
 func loot():
 	if !stats.loot:
 		stats.loot=true
+		game.hud.layout_slots()
 		equip(1)
 		game.chime(810)
 		game.save()
@@ -142,13 +143,21 @@ func glow(parent,p,size,color):
 	mat.emission_energy_multiplier=2
 	return obj
 
-func equip(id):
+func equip(id,focus=true):
 	if id!=0 and !stats.loot: return
+	game.tool_focus=focus
 	stats.gear=id
 	for i in 4: models[i].visible=i==id
 	casting=false
 	requested=false
-	game.clear_actions()
+	buffered=0.0
+	game.rt_window=0
+	game.mouse_mine=false
+	game.progress=0
+	game.swing=0
+	game.hud.mining=false
+	for finger in game.hud.fingers.keys():
+		if game.hud.fingers[finger]=="mine": game.hud.fingers.erase(finger)
 	sync()
 
 func sync():

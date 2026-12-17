@@ -75,7 +75,7 @@ func use(g):
 		g.eat()
 		message="Alimentação em %d/100"%roundi(g.food)
 	else:
-		g.slot=item
+		g.select_quick(g.bar.find(item))
 		toggle(g)
 
 func handle(g,e):

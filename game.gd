@@ -17,6 +17,7 @@ var outline = Node3D.new()
 var sun = DirectionalLight3D.new()
 var bag = [0,0,0,0,0,0,0]
 var slot = 1
+var tool_focus=true
 var bar = [1,2,3,4,5]
 var reserve = [0,0,0,0,0,0,0]
 var pack = preload("res://mochila.gd").new()
@@ -158,6 +159,7 @@ func _ready():
 			bar = data.get("bar",bar)
 			reserve = data.get("reserve",reserve)
 			slot = data.get("slot",1)
+			tool_focus=data.get("tool_focus",true)
 			hp = data.hp
 			food = data.food
 			time = data.time
@@ -225,7 +227,7 @@ func _replace_world(id,title):
 func save():
 	if !started: return true
 	var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-	var data={"drops":drops.snapshot(),"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
+	var data={"drops":drops.snapshot(),"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"tool_focus":tool_focus,"hp":hp,"food":food,"time":time}
 	data.title=campaign_title
 	data.world_seed=world.world_seed
 	data.saved_at=Time.get_unix_time_from_system()
@@ -239,6 +241,21 @@ func controller_changed(id,connected):
 	if id==device or connected:
 		clear_actions()
 		trigger_down = false
+
+func quick_index():
+	return bar.size()+combat.stats.gear if tool_focus else bar.find(slot)
+
+func select_quick(index):
+	if index<0 or index>=hud.slots.size() or index==quick_index(): return
+	if index<bar.size():
+		slot=bar[index]
+		if combat.stats.gear: combat.equip(0)
+		tool_focus=false
+	else:
+		combat.equip(index-bar.size())
+
+func scroll_quick(step):
+	select_quick(posmod(quick_index()+step,hud.slots.size()))
 
 func clear_actions():
 	combat.requested=false
@@ -413,9 +430,6 @@ func _input(e):
 		pack.sheet=true
 		pack.cursor=combat.stats.gear
 		return
-	if combat.stats.loot and ((e is InputEventKey and e.pressed and e.keycode==KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_UP) or (e is InputEventScreenTouch and e.pressed and pack.profile.SWAP.has_point(e.position))):
-		combat.equip((combat.stats.gear+1)%4)
-		return
 	if guide.state.village!="" and ((e is InputEventScreenTouch and e.pressed and plan.map_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_M) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_LEFT)):
 		plan.open("")
 		return
@@ -432,20 +446,20 @@ func _input(e):
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: look(e.relative*.003)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==2: place = true
-		if e.button_index==4: slot = bar[posmod(bar.find(slot)-1,5)]
-		if e.button_index==5: slot = bar[(bar.find(slot)+1)%5]
+		if e.button_index==4: scroll_quick(-1)
+		if e.button_index==5: scroll_quick(1)
 	if e is InputEventKey and e.pressed:
 		if e.keycode==KEY_SPACE: jump = true
 		if e.keycode==KEY_E: eat()
 		if e.keycode==KEY_Q: cycle.pending=true
-		if e.keycode>=KEY_1 and e.keycode<=KEY_5: slot = bar[e.keycode-KEY_1]
+		if e.keycode>=KEY_1 and e.keycode<=KEY_9: select_quick(e.keycode-KEY_1)
 	if e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
 			JOY_BUTTON_A: jump = true
 			JOY_BUTTON_X: eat()
 			JOY_BUTTON_B: cycle.pending=true
-			JOY_BUTTON_LEFT_SHOULDER: slot = bar[posmod(bar.find(slot)-1,5)]
-			JOY_BUTTON_RIGHT_SHOULDER: slot = bar[(bar.find(slot)+1)%5]
+			JOY_BUTTON_LEFT_SHOULDER: scroll_quick(-1)
+			JOY_BUTTON_RIGHT_SHOULDER: scroll_quick(1)
 
 func _physics_process(dt):
 	if !playing or hud.chat.visible or pack.active or plan.active: return

@@ -2,7 +2,6 @@ extends RefCounted
 
 const OPEN=Rect2(54,22,278,76)
 const TAB=Rect2(402,26,174,54)
-const SWAP=Rect2(434,22,82,76)
 const ATTR=["Vitalidade","Força","Destreza","Magia"]
 const BONUS=["+15 vida","+5 espada","+4 arco","+7 fogo"]
 const DESC=["Mineração","Corte em arco","Flechas infinitas","Bola de fogo"]

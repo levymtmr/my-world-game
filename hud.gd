@@ -103,8 +103,16 @@ func layout():
 	joy = Vector2(164,s.y-150)
 	buttons = {"Clarão":Vector2(s.x-216,s.y-354),"Minerar":Vector2(s.x-130,s.y-138),"Pular":Vector2(s.x-110,s.y-265),"Colocar":Vector2(s.x-259,s.y-95),"Comer":Vector2(s.x-254,s.y-220)}
 	layout_menu()
+	layout_slots()
+
+func layout_slots():
 	slots.clear()
-	for i in 5: slots.append(Rect2(s.x*.5-195+i*79.5,s.y-101,72,72))
+	var count=game.bar.size()+(4 if game.combat.stats.loot else 1)
+	var pitch=minf(80.0,(s.x-654.0)/count)
+	var left=(s.x-pitch*count-12)*.5
+	for i in count:
+		var x=left+i*pitch+(12 if i>=game.bar.size() else 0)
+		slots.append(Rect2(x,s.y-104,pitch,78))
 
 func reset():
 	fingers.clear()
@@ -373,9 +381,9 @@ func touch(e):
 	if pause_rect().has_point(e.position):
 		game.menu(true)
 		return
-	for i in 5:
+	for i in slots.size():
 		if slots[i].has_point(e.position):
-			game.slot = game.bar[i]
+			game.select_quick(i)
 			return
 	for key in buttons:
 		if key=="Clarão" and !game.cycle.dark: continue

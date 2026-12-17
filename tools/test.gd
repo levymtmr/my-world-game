@@ -110,7 +110,7 @@ func run():
 	assert(!chat.visible)
 	game.bag[5]=1
 	assert(game.bag[5]==1)
-	game.slot = 5
+	game.select_quick(4)
 	game.cam.rotation.x = -1.1
 	await physics_frame
 	game.interact(.01,false,true)
@@ -135,7 +135,9 @@ func run():
 	b.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	b.pressed = true
 	game._input(b)
-	assert(game.slot==1)
+	assert(game.quick_index()==5 and game.hud.slots.size()==6)
+	game._input(b)
+	assert(game.slot==1 and game.quick_index()==0)
 	assert(game.people.size()==1)
 	assert(game.guide.respond("receber família").contains("Faltam"))
 	game.bag[3]=4
@@ -505,6 +507,35 @@ func run():
 	btn.button_index=JOY_BUTTON_A
 	restored._input(btn)
 	assert(!restored.pack.active and s.gear==0)
+	assert(restored.hud.slots.size()==9)
+	var motion_touch=InputEventScreenTouch.new()
+	motion_touch.index=5
+	motion_touch.pressed=true
+	motion_touch.position=restored.hud.joy+Vector2.UP*70
+	restored._input(motion_touch)
+	for i in [1,2,0,3]:
+		tap.position=restored.hud.slots[i+5].get_center()
+		restored._input(tap)
+		assert(s.gear==i and restored.quick_index()==5+i and restored.hud.motion.y<-.9)
+	motion_touch.pressed=false
+	restored._input(motion_touch)
+	assert(restored.hud.slots.back().end.x<restored.hud.buttons.Colocar.x-51)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/barra.png")
+	btn.button_index=JOY_BUTTON_RIGHT_SHOULDER
+	restored._input(btn)
+	assert(restored.quick_index()==0 and s.gear==0)
+	btn.button_index=JOY_BUTTON_LEFT_SHOULDER
+	restored._input(btn)
+	assert(restored.quick_index()==8 and s.gear==3)
+	key.keycode=KEY_6
+	restored._input(key)
+	assert(s.gear==0 and restored.tool_focus)
+	restored.select_quick(restored.bar.find(3))
+	assert(!restored.tool_focus and restored.slot==3)
+	btn.button_index=JOY_BUTTON_A
 	restored.pack.toggle(restored)
 	tap.position=restored.pack.origin(restored.hud)+restored.pack.gear_slot(2).get_center()
 	restored._input(tap)

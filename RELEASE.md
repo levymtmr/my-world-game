@@ -1,7 +1,5 @@
-## Mais espaço para explorar
+## Equipamentos na barra rápida
 
-Toque no nível ou nas barras de vida e alimentação para abrir a ficha. A mochila e a troca de equipamento ficam ao lado.
+Toque na picareta, espada, arco ou cajado para equipar. As armas aparecem após abrir o baú inicial. O botão Trocar saiu da tela.
 
-O menu e os comandos têm um novo visual. Os atalhos acompanham o uso de toque, teclado e controle.
-
-A barra rápida ficou mais compacta e os botões de ação ganharam ícones e áreas de toque separadas.
+Use LB e RB para percorrer os materiais e equipamentos. No teclado, use 1 a 9. O traço verde indica o bloco que será colocado enquanto você usa um equipamento.

@@ -80,11 +80,6 @@ func status(g,c):
 	plate(g.pack.OPEN)
 	symbol("Mochila",g.pack.OPEN.get_center()-Vector2(0,10),h.MINT)
 	h.label_at(g.pack.OPEN.get_center()+Vector2(0,23),"Mochila",15,MILK,true)
-	if c.stats.loot:
-		plate(g.pack.profile.SWAP)
-		var point=g.pack.profile.SWAP.get_center()
-		g.pack.Art.gear(h,c.stats.gear,point-Vector2(1,9),16)
-		h.label_at(point+Vector2(0,23),"Trocar",15,MILK,true)
 	var pause=h.pause_rect()
 	plate(pause)
 	symbol("Pausa",pause.get_center(),MILK)
@@ -118,18 +113,28 @@ func status(g,c):
 		h.label_at(h.chat.prompt.get_center()+Vector2(0,7),h.hint(action,"Y","F"),21,h.INK,true)
 
 func toolbar(g):
-	var total=Rect2(h.slots[0].position-Vector2(6,6),Vector2(402,84))
-	h.panel(total,GLASS,23)
-	for i in 5:
-		var r=h.slots[i]
-		var id=g.bar[i]
-		var selected=g.slot==id
-		if selected: h.panel(r,h.GOLD,17)
-		h.panel(r.grow(-3),Color("344854") if selected else Color("203341"),14)
-		g.pack.icon(h,id,r.get_center()-Vector2(4,5),19)
-		h.label_at(r.position+Vector2(54,61),str(g.bag[id]),17,MILK,true)
-	var title=h.NAMES[g.slot]
-	h.panel(Rect2(h.s.x*.5-65,h.s.y-144,130,36),GLASS,15)
+	var first_tool=g.bar.size()
+	var active=g.quick_index()
+	for group in [[0,first_tool-1],[first_tool,h.slots.size()-1]]:
+		var frame=h.slots[group[0]].merge(h.slots[group[1]])
+		h.panel(frame.grow(3),GLASS,21)
+	for i in h.slots.size():
+		var r=h.slots[i].grow(-3)
+		var center=r.get_center()
+		if active==i: h.panel(r,h.GOLD,16)
+		h.panel(r.grow(-3),Color("354c5a") if active==i else Color("203341"),13)
+		if i<first_tool:
+			var id=g.bar[i]
+			g.pack.icon(h,id,center-Vector2(3,5),18)
+			h.label_at(r.end-Vector2(17,10),str(g.bag[id]),16,MILK,true)
+			if g.tool_focus and id==g.slot:
+				h.panel(Rect2(center.x-11,r.end.y-7,22,4),h.MINT,2)
+		else:
+			g.pack.Art.gear(h,i-first_tool,center,22)
+		if !h.touch_mode and !h.pad_mode:
+			h.label_at(r.position+Vector2(8,18),str(i+1),14,SOFT)
+	var title=g.combat.NAMES[g.combat.stats.gear] if g.tool_focus else h.NAMES[g.slot]
+	h.panel(Rect2(h.s.x*.5-89,h.s.y-144,178,36),GLASS,15)
 	h.label_at(Vector2(h.s.x*.5,h.s.y-120),title,17,MILK,true)
 
 func controls(g,c):
