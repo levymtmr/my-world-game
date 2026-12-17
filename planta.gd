@@ -13,6 +13,7 @@ var cell=Vector2i.ZERO
 var site=Vector3i.ZERO
 var reason=""
 var repair_id=""
+var upgrade_id=""
 var valid=false
 var controls=[]
 var sky=Environment.new()
@@ -50,6 +51,7 @@ func full_view():
 
 func close():
 	active=false
+	game.jobs.opened=false
 	game.cam.make_current()
 	game.combat.sync()
 	if !OS.has_feature("mobile"): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -60,18 +62,24 @@ func select(value):
 		position.x=clampf(cell.x+.5,6,42)
 		position.z=clampf(cell.y+.5,6,42)
 	repair_id=""
+	upgrade_id=""
 	valid=false
 	for id in town.data.lots:
 		var p=town.data.lots[id]
 		if abs(p.x-cell.x)<=2 and abs(p.z-cell.y)<=2:
-			if town.data.life[id]<town.MAX_LIFE:
+			if town.data.life[id]<town.max_life(id):
 				repair_id=id
 				valid=game.bag[2]>=1 and game.bag[3]>=1
-				reason="%s  •  %d/%d PV"%[id,town.data.life[id],town.MAX_LIFE]
+				reason="%s  •  %d/%d PV"%[id,town.data.life[id],town.max_life(id)]
+			elif title=="" and !town.data.levels.has(id):
+				upgrade_id=id
+				valid=town.data.boards>=3
+				reason=id+"  •  Reforçar  +100 PV"
+			elif title=="": reason=id+" II  •  300 PV"
 			else: reason="Ocupado por "+id
 			return
 	if title=="":
-		reason="Selecione uma obra danificada"
+		reason="Toque na obra para reparar ou reforçar"
 		return
 	site=town.ground_at(cell)
 	reason=town.problem
@@ -87,7 +95,10 @@ func confirm():
 	select(cell)
 	if !valid: return
 	var result=""
-	if repair_id!="":
+	if upgrade_id!="":
+		if !town.improve(upgrade_id): return
+		result=upgrade_id+" • Nível II"
+	elif repair_id!="":
 		if !town.repair(repair_id): return
 		result=repair_id+" reparado"
 	else:
@@ -103,7 +114,13 @@ func layout():
 	controls=[Rect2(54,s.y-90,214,66),Rect2(s.x-324,s.y-90,270,66),Rect2(54,122,214,60),Rect2(54,194,214,60)]
 
 func handle(e):
+	if game.jobs.opened:
+		game.jobs.handle(e)
+		return
 	layout()
+	if title=="" and ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and team_button().has_point(e.position) or e is InputEventKey and e.pressed and e.keycode==KEY_T or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_RIGHT_SHOULDER):
+		game.jobs.show_team()
+		return
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==1:
 		for i in controls.size():
 			if controls[i].has_point(e.position):
@@ -135,7 +152,7 @@ func suggest():
 		var keys=town.data.lots.keys()
 		for i in range(1,keys.size()+1):
 			var id=keys[(keys.find(repair_id)+i)%keys.size()]
-			if town.data.life[id]<town.MAX_LIFE:
+			if town.data.life[id]<town.max_life(id):
 				var p=town.data.lots[id]
 				select(Vector2i(p.x,p.z))
 				return
@@ -152,8 +169,17 @@ func zoom_map():
 	else: size=26
 	select(cell)
 
+func team_button():
+	return Rect2(54,266,214,64)
+
 func draw(h):
+	if game.jobs.opened:
+		game.jobs.draw(h)
+		return
 	layout()
+	if title=="":
+		h.panel(team_button(),h.GOLD)
+		h.label_at(team_button().get_center()+Vector2(0,7),"Equipe   RB / T",21,h.INK,true)
 	var s=h.s
 	var scale_px=s.y/size
 	var mid=unproject_position(Vector3(cell.x+.5,0,cell.y+.5))
@@ -168,18 +194,27 @@ func draw(h):
 		var p=unproject_position(Vector3(town.data.lots[id])+Vector3(.5,0,.5))
 		var life=town.data.life[id]
 		h.panel(Rect2(p-Vector2(35,12),Vector2(70,24)),h.INK,6)
-		h.label_at(p+Vector2(0,5),id.left(1)+" "+str(life),14,h.MINT if life==town.MAX_LIFE else h.GOLD,true)
+		h.label_at(p+Vector2(0,5),("Cz" if id.begins_with("Cozinha") else id.left(1))+" "+str(life),14,h.MINT if life==town.max_life(id) else h.GOLD,true)
+	if title=="":
+		for person in game.people:
+			if !town.data.jobs.get(person.who,0) or game.residents.safe(person): continue
+			var spot=unproject_position(person.position)
+			h.draw_circle(spot,7,h.INK)
+			h.draw_circle(spot,5,h.MINT)
+			h.panel(Rect2(spot+Vector2(-35,9),Vector2(70,23)),h.INK,6)
+			h.label_at(spot+Vector2(0,26),person.who,15,h.MINT,true)
 	var player_pos=unproject_position(game.player.position)
 	h.draw_circle(player_pos,10,h.INK)
 	h.draw_circle(player_pos,7,h.GOLD)
 	h.label_at(player_pos-Vector2(0,16),"Você",16,Color.WHITE,true)
 	h.panel(Rect2(40,18,s.x-80,76),h.INK)
 	var price=town.CATALOG.get(title,[1,1])
-	var header=title+"   •   %d troncos + %d pedras"%[price[0],price[1]] if title else "Mapa da vila   •   Reparos"
+	var header=title+"   •   %d troncos + %d pedras"%[price[0],price[1]] if title else "Gestão da vila"
 	h.label_at(Vector2(65,65),header,23,h.GOLD)
 	h.label_at(Vector2(s.x*.5,65),"Vagas nas casas   %d / %d"%[town.capacity(),game.people.size()],20,h.MINT,true)
 	h.label_at(Vector2(s.x-388,65),"Mochila   %d troncos   %d pedras"%[game.bag[3],game.bag[2]],19)
 	var text=["Cancelar  B","Construir  A" if !repair_id and title!="" else "Reparar  A","Ampliar  X" if size>60 else "Mapa todo  X","Sugerir  Y" if title else "Danos  Y"]
+	if upgrade_id!="": text[1]="Reforçar  A"
 	for i in controls.size():
 		var r=controls[i]
 		h.panel(r,h.MINT if i==1 and valid else h.INK)
@@ -187,5 +222,6 @@ func draw(h):
 	h.panel(Rect2(284,s.y-90,s.x-624,66),h.INK)
 	h.label_at(Vector2(s.x*.5-28,s.y-61),reason,21,color,true)
 	var help="Toque ou use as setas  •  Z ampliar  •  G sugerir" if !repair_id else "Reparo completo • 1 tronco + 1 pedra"
+	if upgrade_id!="": help="Tábuas   %d / 3"%town.data.boards
 	if repair_id and !valid: help="Faltam materiais • 1 tronco + 1 pedra"
 	h.label_at(Vector2(s.x*.5-28,s.y-36),help,16,Color.WHITE,true)

@@ -41,7 +41,7 @@ func cancel(c):
 	else: c.close()
 
 func card(i):
-	return Rect2(32+(i%2)*474,118+floori(i/2.0)*156,462,144)
+	return Rect2(32+(i%2)*474,109+floori(i/2.0)*111,462,104)
 
 func action(g):
 	var title=offers[selected]
@@ -94,9 +94,9 @@ func handle(c,e):
 	elif !confirming:
 		if offers.size()>1 and (key==KEY_R or btn==JOY_BUTTON_Y): collect(c)
 		elif key==KEY_C or btn==JOY_BUTTON_X: chat(c)
-		elif offers.size()==4:
-			if key in [KEY_LEFT,KEY_RIGHT] or btn in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]: selected=selected^1
-			if key in [KEY_UP,KEY_DOWN] or btn in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]: selected=selected^2
+		elif offers.size()>1:
+			if key in [KEY_LEFT,KEY_RIGHT] or btn in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]: selected=posmod(selected+(-1 if key==KEY_LEFT or btn==JOY_BUTTON_DPAD_LEFT else 1),offers.size())
+			if key in [KEY_UP,KEY_DOWN] or btn in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]: selected=posmod(selected+(-2 if key==KEY_UP or btn==JOY_BUTTON_DPAD_UP else 2),offers.size())
 			note=""
 
 func building(c,title,p):
@@ -105,6 +105,7 @@ func building(c,title,p):
 	c.draw_rect(Rect2(p+Vector2(-10,8),Vector2(20,25)),Color("74412e"))
 	for side in [-1,1]:
 		c.draw_rect(Rect2(p+Vector2(side*21-5,3),Vector2(10,13)),Color("39556c"))
+	if title=="Cozinha": c.draw_rect(Rect2(p+Vector2(15,-44),Vector2(12,32)),Color("8f6754"))
 	if title=="Quartel":
 		c.draw_rect(Rect2(p+Vector2(-37,-22),Vector2(74,17)),color)
 		for i in 4: c.draw_rect(Rect2(p+Vector2(-37+i*21,-33),Vector2(12,12)),color)
@@ -133,16 +134,16 @@ func draw(c):
 		var cost="1 pedra"
 		if title!="Frutos":
 			var spec=g.village.CATALOG[title]
-			building(c,title,p+Vector2(59,72))
+			building(c,title,p+Vector2(59,52))
 			desc=spec[2]
 			cost="%d troncos   +   %d pedras"%[spec[0],spec[1]]
 			if g.village.data.lots.has(title): cost+="   •   %d ativas"%g.village.count_active(title)
 		else:
-			c.draw_circle(p+Vector2(60,78),28,Color("f56551"))
-			c.draw_rect(Rect2(p+Vector2(59,38),Vector2(22,13)),h.MINT)
-		c.text_at(p+Vector2(113,41),title,25,Color.WHITE,false)
-		c.text_at(p+Vector2(113,76),desc,17,Color("d9ebf3"),false)
-		c.text_at(p+Vector2(113,115),cost,20,h.GOLD,false)
+			c.draw_circle(p+Vector2(60,58),28,Color("f56551"))
+			c.draw_rect(Rect2(p+Vector2(59,18),Vector2(22,13)),h.MINT)
+		c.text_at(p+Vector2(113,31),title,25,Color.WHITE,false)
+		c.text_at(p+Vector2(113,59),desc,17,Color("d9ebf3"),false)
+		c.text_at(p+Vector2(113,88),cost,20,h.GOLD,false)
 	if offers.size()==1:
 		c.text_at(Vector2(40,325),"Cada troca usa uma pedra disponível. Os itens reservados ficam protegidos.",20,Color.WHITE,false)
 		if !g.village.count_active("Mercado"): c.text_at(Vector2(40,371),"Peça a Marck para construir o mercado primeiro.",20,h.GOLD,false)

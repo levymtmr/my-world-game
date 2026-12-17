@@ -579,6 +579,66 @@ func run():
 	restored.drops.drop(2,Vector3(5,20,5))
 	restored.save()
 	assert(restored.Campaigns.read(1).drops==restored.drops.snapshot())
+	assert(restored.music.playing and restored.music.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD)
+	restored.toggle_music()
+	assert(!restored.music.playing)
+	restored.toggle_music()
+	restored.time=20
+	restored.cycle.disperse(true)
+	restored.menu(false)
+	restored.bag[3]=5
+	restored.bag[2]=4
+	var kitchen=town.find_lot()
+	assert(town.purchase("Cozinha",kitchen)=="Cozinha")
+	var staff=restored.jobs
+	restored.plan.open("")
+	btn.button_index=JOY_BUTTON_RIGHT_SHOULDER
+	restored._input(btn)
+	assert(staff.opened)
+	for pair in [[1,2],[2,3],[3,1]]:
+		tap.position=(restored.hud.s-Vector2(1020,610))*.5+staff.card(pair[0],pair[1]).get_center()
+		restored._input(tap)
+	assert(town.data.jobs.Marck==2 and town.data.jobs.Maria==3 and town.data.jobs.Sara==1)
+	town.data.logs=3
+	for n in 1500:
+		staff.tick(.05)
+		ai.tick(.05)
+	print("Work ",staff.status," ",town.data.boards," ",town.data.meals)
+	assert(town.data.boards==3 and town.data.logs==0 and town.data.meals>=2)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/equipe.png")
+	var meals=town.data.meals
+	var fruits=restored.guide.state.stock
+	restored.guide.tick(180)
+	assert(town.data.meals==meals-1 and restored.guide.state.stock==fruits)
+	btn.button_index=JOY_BUTTON_B
+	restored._input(btn)
+	restored.plan.select(Vector2i(home.x,home.z))
+	assert(restored.plan.valid and restored.plan.upgrade_id=="Casa")
+	restored.plan.confirm()
+	assert(town.data.life.Casa==300 and town.data.boards==0)
+	assert(!town.improve("Casa"))
+	var loaded=restored.Campaigns.read(1).town
+	assert(loaded.jobs==town.data.jobs and loaded.levels.Casa==1 and loaded.meals==meals-1)
+	restored.hp=0
+	await physics_frame
+	await physics_frame
+	assert(restored.death_time>0 and restored.hp==0)
+	btn.button_index=JOY_BUTTON_A
+	restored._input(btn)
+	assert(restored.death_time>0)
+	restored._physics_process(1.5)
+	assert(restored.cam.position.y<.5)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/queda.png")
+	restored._input(btn)
+	assert(restored.death_time==0 and restored.hp==c.max_hp() and is_equal_approx(restored.cam.position.y,1.6))
+	restored.queue_free()
+	await process_frame
 	await create_timer(.35).timeout
 	print("PASS")
 	quit()

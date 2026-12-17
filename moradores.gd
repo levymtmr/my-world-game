@@ -89,6 +89,7 @@ func tick(dt):
 	if night!=game.cycle.dark:
 		night=game.cycle.dark
 		stroll.clear()
+		for key in posts: game.jobs.reset(key)
 		retry=0
 		if !night:
 			for person in game.people:
@@ -99,7 +100,8 @@ func tick(dt):
 		var on_duty=!night or !town.count_active("Quartel")
 		for unit in town.soldiers: unit.visible=on_duty
 	if !night:
-		for person in game.people: wander(person,dt)
+		for person in game.people:
+			if !game.jobs.work(person,dt): wander(person,dt)
 		return
 	retry-=dt
 	if retry<=0:

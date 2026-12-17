@@ -104,3 +104,17 @@ Abra Ficha pelo HUD, ↓ no direcional ou P. Use o direcional e A, as setas e En
 Os itens minerados caem e ficam salvos no mundo. Chegue a menos de 2,85 blocos para atraí-los. Na mochila, selecione um dos quatro ícones sob o retrato e confirme com o botão na tela, A ou Enter. Retirar uma arma devolve a picareta à mão. A grade de materiais mantém as pilhas e as reservas separadas.
 
 Durante o dia os moradores passeiam perto de seus postos. À noite precisam de uma casa ativa com vaga e uma rota livre até a varanda. Eles abrem a porta, entram e permanecem visíveis dentro da casa. O jogador continua podendo conversar diretamente com os moradores disponíveis, sem legendas das conversas entre eles.
+
+## Liderança e produção • 0.9.0
+
+Depois de fundar a vila, abra Vila (← ou M) e Equipe (RB ou T). Toque numa função ou use o direcional e A. Cada serraria ou cozinha ativa recebe um trabalhador. Deixe a entrada acessível. Livre retira a tarefa. À noite os moradores procuram abrigo e retomam os trabalhos de dia.
+
+| Tarefa | Insumo | Produção por ciclo |
+|---|---|---|
+| Caça | Coelho encontrado no vale | 1 carne em 24 s |
+| Serraria | 1 tronco do estoque da serraria | 1 tábua em 12 s |
+| Cozinha | 1 carne | 2 refeições em 18 s |
+
+Os tempos começam no local de trabalho. Uma cozinha custa 5 troncos e 4 pedras na oficina de Marck. A cada três minutos a vila consome uma refeição coletiva antes de usar frutos. Ela restaura até 40 pontos de alimentação do líder e 20 PV dos moradores conscientes. Selecione uma construção intacta no mapa e use 3 tábuas para passar de 200 a 300 PV uma vez.
+
+No menu, toque em Música ou use X no controle ou M no teclado. A preferência fica salva no aparelho. A trilha e a vinheta de morte podem ser geradas novamente com `python3 tools/trilha.py`. Após a queda, volte pelo botão na tela, A ou Enter. Itens e experiência são mantidos.

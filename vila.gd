@@ -4,13 +4,14 @@ const CATALOG = {
 	"Casa":[4,2,"Abriga 2 moradores à noite","b94e37"],
 	"Serraria":[6,2,"Produz 1 tronco por minuto ativo","267e75"],
 	"Mercado":[5,3,"Maria troca 1 pedra por 2 frutos","eaac35"],
-	"Quartel":[6,5,"Permite recrutar pela orácula Lia","5064a2"]
+	"Quartel":[6,5,"Permite recrutar pela orácula Lia","5064a2"],
+	"Cozinha":[5,4,"Transforma carne em refeições","bd5936"]
 }
 const MAX_LIFE=200
 var problem=""
 var labels={}
 var game
-var data = {"life":{},"health":{},"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
+var data = {"jobs":{},"work":{},"boards":0,"meat":0,"meals":0,"levels":{},"life":{},"health":{},"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
 var reserved = {}
 var soldiers = []
 var offer = ""
@@ -117,9 +118,20 @@ func purchase(title,lot):
 	game.chime(610)
 	return id
 
+func max_life(id):
+	return MAX_LIFE+100*data.levels.get(id,0)
+
+func improve(id):
+	if !data.lots.has(id) or data.life[id]<=0 or data.boards<3 or data.levels.has(id): return false
+	data.boards-=3
+	data.levels[id]=1
+	data.life[id]+=100
+	refresh(id)
+	return true
+
 func refresh(id):
 	var hp=data.life[id]
-	labels[id].text=id+"  •  "+(str(hp)+" PV" if hp>0 else "Inativo")
+	labels[id].text=id+(" II" if data.levels.has(id) else "")+"  •  "+(str(hp)+" PV" if hp>0 else "Inativo")
 	labels[id].modulate=Color.WHITE if hp>100 else Color("ff895f")
 
 func damage(id,amount):
@@ -131,10 +143,10 @@ func damage(id,amount):
 		game.residents.evacuate(id)
 
 func repair(id):
-	if data.life.get(id,MAX_LIFE)>=MAX_LIFE or !game.bag[3] or !game.bag[2]: return false
+	if !data.life.has(id) or data.life[id]>=max_life(id) or !game.bag[3] or !game.bag[2]: return false
 	game.bag[3]-=1
 	game.bag[2]-=1
-	data.life[id]=MAX_LIFE
+	data.life[id]=max_life(id)
 	refresh(id)
 	return true
 
@@ -222,6 +234,13 @@ func build(id,base):
 		piece(root,Vector3(0,.48,1.35),Vector3(3.2,.96,.7),wood)
 		for i in 7:
 			piece(root,Vector3((i-3)*.42,1.12,1.35),Vector3.ONE*.32,["f34a39","9cc94c","ffb747"][i%3],false)
+	if title=="Cozinha":
+		piece(root,Vector3(-1,1,-1),Vector3(1,2,1),"6e5652")
+		piece(root,Vector3(-1,3,-1),Vector3(.6,2.6,.6),"8f6754")
+		piece(root,Vector3(-1,.7,-.48),Vector3(.65,.6,.08),"ff912d",false)
+		piece(root,Vector3(.6,.43,.85),Vector3(1.8,.86,.65),"aa6740")
+		piece(root,Vector3(.6,1.06,.85),Vector3(.6,.42,.55),"303c48")
+		piece(root,Vector3(.6,1.28,.85),Vector3(.51,.04,.47),"f7a444",false)
 	if title=="Serraria":
 		for i in 3:
 			piece(root,Vector3(-1+i*.6,.28,-.5),Vector3(.54,.56,2.5),"a7673d")

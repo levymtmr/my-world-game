@@ -35,6 +35,7 @@ var message = ""
 var timer = 0.0
 var started = false
 var combat=preload("res://combate.gd").new()
+var jobs=preload("res://trabalho.gd").new()
 var cycle = preload("res://noite.gd").new()
 var guide = preload("res://guia.gd").new()
 var shelter=preload("res://abrigo.gd").new()
@@ -50,6 +51,9 @@ var rt_window = 0.0
 var mouse_mine = false
 var swing = 0.0
 var device = 0
+var music=AudioStreamPlayer.new()
+var settings=ConfigFile.new()
+var death_time=0.0
 var sound = AudioStreamPlayer.new()
 
 func box(parent,pos,dimensions,color):
@@ -87,6 +91,11 @@ func _ready():
 	sun.directional_shadow_max_distance = 32
 	sun.light_color = Color("ffedca")
 	add_child(sound)
+	add_child(music)
+	settings.load("user://audio.cfg")
+	music.stream=preload("res://vale.wav")
+	music.volume_db=-17
+	if settings.get_value("audio","music",true): music.play()
 	add_child(player)
 	var collider = CollisionShape3D.new()
 	collider.shape = BoxShape3D.new()
@@ -164,6 +173,7 @@ func _ready():
 	vista.environment = env
 	vista.position = Vector3(10,21,42)
 	vista.look_at(Vector3(28,14,19))
+	add_child(jobs)
 	add_child(cycle)
 	hud.game = self
 	add_child(hud)
@@ -242,13 +252,17 @@ func menu(open):
 	clear_actions()
 	pick.visible = playing
 	combat.sync()
+	if death_time>0:
+		pick.hide()
+		combat.hand.hide()
 	outline.hide()
 	if !OS.has_feature("mobile"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or death_time>0 else Input.MOUSE_MODE_CAPTURED
 
 func _notification(what):
 	if is_node_ready() and what==NOTIFICATION_WM_GO_BACK_REQUEST and plan.active:
-		plan.close()
+		if jobs.opened: jobs.opened=false
+		else: plan.close()
 		return
 	if is_node_ready() and !playing and what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		hud.back()
@@ -281,6 +295,47 @@ func chime(freq):
 	sound.stream = stream
 	sound.play()
 
+func toggle_music():
+	if music.playing: music.stop()
+	else: music.play()
+	settings.set_value("audio","music",music.playing)
+	settings.save("user://audio.cfg")
+
+func fall_down():
+	death_time=.001
+	hp=0
+	clear_actions()
+	cycle.pending=false
+	pick.hide()
+	combat.hand.hide()
+	outline.hide()
+	music.volume_db=-34
+	sound.stream=preload("res://queda.wav")
+	sound.play()
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+
+func revive():
+	death_time=0
+	cam.position.y=1.6
+	cam.rotation=Vector3.ZERO
+	music.volume_db=-17
+	combat.hurt=0
+	player.position=Vector3(24.5,32,28.5)
+	for y in range(31,-1,-1):
+		if world.blocks.has(Vector3i(24,y,28)):
+			player.position.y=y+1.01
+			break
+	player.velocity=Vector3.ZERO
+	cycle.disperse(false)
+	cycle.next_wave=8
+	cycle.damage_delay=5
+	hp=combat.max_hp()
+	food=75
+	combat.sync()
+	if !OS.has_feature("mobile"): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	tell("Você voltou ao vale com seus itens")
+	save()
+
 func eat():
 	if bag[6]>0 and food<100:
 		bag[6]-=1
@@ -294,6 +349,9 @@ func stick(axis):
 
 func _input(e):
 	if switching: return
+	if playing and death_time>0:
+		if death_time>=1.4 and ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and hud.revive_button().has_point(e.position) or e is InputEventKey and e.pressed and e.keycode==KEY_ENTER or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_A): revive()
+		return
 	if plan.active:
 		plan.handle(e)
 		return
@@ -337,7 +395,7 @@ func _input(e):
 	if combat.stats.loot and ((e is InputEventKey and e.pressed and e.keycode==KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_UP) or (e is InputEventScreenTouch and e.pressed and pack.profile.SWAP.has_point(e.position))):
 		combat.equip((combat.stats.gear+1)%4)
 		return
-	if village.data.lots.size() and ((e is InputEventScreenTouch and e.pressed and plan.map_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_M) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_LEFT)):
+	if guide.state.village!="" and ((e is InputEventScreenTouch and e.pressed and plan.map_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_M) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_LEFT)):
 		plan.open("")
 		return
 	if shelter.focus or speaker!=null:
@@ -370,6 +428,15 @@ func _input(e):
 
 func _physics_process(dt):
 	if !playing or hud.chat.visible or pack.active or plan.active: return
+	if death_time>0:
+		death_time+=dt
+		var t=smoothstep(0,1.15,death_time)
+		cam.rotation.z=t*1.24
+		cam.position.y=1.6-1.29*t
+		return
+	if hp<=0:
+		fall_down()
+		return
 	time += dt
 	guide.tick(dt)
 	village.tick(dt)
@@ -380,6 +447,7 @@ func _physics_process(dt):
 		save()
 		autosave = 0
 	combat.tick(dt)
+	jobs.tick(dt)
 	cycle.tick(dt)
 	drops.tick(dt)
 	look(stick(2)*dt*2.7)
@@ -398,18 +466,10 @@ func _physics_process(dt):
 	if player.is_on_floor() and fall < -13: combat.wound((-fall-13)*6)
 	food = maxf(0,food-dt*(.22+.18*move.length()*(1-.1*guide.building_level())))
 	if food<=0: hp -= dt*3
-	elif food>65: hp = minf(combat.max_hp(),hp+dt*2)
+	elif hp>0 and food>65: hp = minf(combat.max_hp(),hp+dt*2)
 	if hp<=0 or player.position.y< -4:
-		player.position = Vector3(24.5,32,28.5)
-		for y in range(31,-1,-1):
-			if world.blocks.has(Vector3i(24,y,28)):
-				player.position.y = y+1.01
-				break
-		player.velocity = Vector3.ZERO
-		cycle.damage_delay=5
-		hp = combat.max_hp()
-		food = 75
-		tell("Você voltou ao vale com seus itens")
+		fall_down()
+		return
 	speaker=null
 	var best = .05
 	for person in people:
@@ -496,3 +556,7 @@ func welcome():
 		add_child(person)
 		people.append(person)
 		residents.register(person)
+
+func _exit_tree():
+	music.stop()
+	sound.stop()

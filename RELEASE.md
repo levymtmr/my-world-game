@@ -1,7 +1,7 @@
-## Vida na vila e nova mochila
+## Liderança e produção
 
-Moradores passeiam de dia, reagem aos golpes e passam pela porta para se abrigar à noite. As conversas entre eles não aparecem mais na tela.
+Abra Vila e toque em Equipe para delegar tarefas. A caça traz carne. Construa uma cozinha com Marck para preparar refeições.
 
-Veja os materiais em grade e o personagem com seu equipamento. Selecione uma arma e toque em Equipar ou Desequipar.
+Designe alguém à serraria e use 3 tábuas para reforçar uma obra intacta no mapa.
 
-Ao minerar, os itens caem no chão. Aproxime-se para atraí-los. O que ficar no terreno será salvo na campanha.
+Nova música instrumental com controle no menu. Ao morrer, escolha quando voltar ao vale com seus itens e experiência.

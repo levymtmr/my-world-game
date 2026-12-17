@@ -149,7 +149,19 @@ func tick(dt):
 	state.elapsed += dt
 	if state.elapsed<180: return
 	state.elapsed -= 180
-	if state.stock>0:
+	var supplies=game.village.data
+	if supplies.meals>0:
+		supplies.meals-=1
+		state.days+=1
+		game.food=minf(100,game.food+40)
+		for key in supplies.health:
+			if supplies.health[key]>0:
+				supplies.health[key]=mini(100,supplies.health[key]+20)
+		for person in game.people:
+			var life=supplies.health[person.who]
+			if life>0: person.marker.text=person.who if life==100 else person.who+" • %d PV"%life
+		game.tell("Refeição da cozinha • %d restantes"%supplies.meals)
+	elif state.stock>0:
 		state.stock-=1
 		state.days+=1
 		game.food=minf(100,game.food+22)
@@ -178,7 +190,7 @@ func step():
 		state.pending="found"
 		return "Vamos fundar uma vila?"
 	if !game.village.data.family: return "Diga ‘receber família’ para conferir os recursos que faltam."
-	if state.stock==0: return "Nossa despensa está vazia. Colha frutos e me peça para guardar comida."
+	if state.stock==0 and game.village.data.meals==0: return "Nossa despensa está vazia. Colha frutos e me peça para guardar comida."
 	if quest<2:
 		state.topic="missao"
 		return "A trilha está escura. Pergunte sobre a missão da lanterna."
@@ -291,6 +303,8 @@ func respond(raw):
 		return "Estudo a história de Âmbar. Posso explicar os povos, construções, recursos, atributos, missões e a guarda. Sobre o que quer aprender?"
 	if mentions(t,"recursos|inventario|materiais"):
 		return "Na mochila há %d troncos, %d pedras, %d âmbares e %d frutos. Extraia troncos das árvores e pedra abaixo da terra."%[game.bag[3],game.bag[2],game.bag[5],game.bag[6]]
+	if mentions(t,"trabalho|trabalhar|delegar|tarefas|cacador|caca|cozinhar|tabuas|melhorar"):
+		return "Abra Vila e escolha Equipe. Designe alguém para caçar e outra pessoa para cozinhar. Na serraria, cada tronco rende uma tábua. Com três tábuas, selecione uma obra intacta no mapa para reforçá-la."
 	var building = game.village.identify(t)
 	if building!="" and !mentions(t,"fundar|chamada|chamado"):
 		if game.village.data.lots.has(building): return game.village.location(building)+" "+game.village.CATALOG[building][2]+"."
@@ -313,7 +327,7 @@ func respond(raw):
 			"ambar","missao": return "Logo abaixo da terra há pedra com pontos dourados. Abra degraus na encosta para poder subir de volta."
 			"vila": return step()
 	if mentions(t,"como vai|tudo bem|como voce esta|como esta voce|como se sente|ta bem"):
-		if state.village!="" and state.stock==0: return "Estou preocupada com a despensa vazia. E você, já comeu?"
+		if state.village!="" and state.stock==0 and game.village.data.meals==0: return "Estou preocupada com a despensa vazia. E você, já comeu?"
 		return "Estou bem. Ainda estranho tanto silêncio. Um dia quero ouvir gente conversando na praça. E você?"
 	if mentions(t,"nome da vila|nome do reino|nome do povoado") and state.village!="":
 		return "Chamamos nossas terras de %s. Foi você quem escolheu."%state.village
@@ -340,7 +354,7 @@ func respond(raw):
 		return "Sob as folhas há frutos vermelhos. Use Minerar para colher. Pode comer agora ou reservar um para o povoado."
 	if mentions(t,"comida|fruto|frutos|comer|despensa|fome|alimento|alimentos|comemos"):
 		state.topic="comida"
-		return "Temos %d frutos na despensa e %d na sua mochila. A vila consome um a cada 3 minutos de jogo. Quer saber onde colher?"%[state.stock,game.bag[6]]
+		return "Temos %d refeições e %d frutos na despensa. A cada 3 minutos usamos uma refeição ou, na falta dela, um fruto."%[game.village.data.meals,state.stock]
 	if mentions(t,"missao|tarefa|trabalho|job|quest|lanterna|entregar|entrego|trouxe|trocar"):
 		state.topic="missao"
 		if quest==2: return "A trilha continua iluminada graças a você. "+step()

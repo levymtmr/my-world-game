@@ -158,8 +158,14 @@ func submit():
 	status=""
 	show_list()
 
+func music_button():
+	return Rect2(226,s.y*.5+255,270,48)
+
 func menu_input(e):
 	if screen=="home":
+		if ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and music_button().has_point(e.position)) or (e is InputEventKey and e.pressed and e.keycode==KEY_M) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_X):
+			game.toggle_music()
+			return
 		if e is InputEventScreenDrag and changelog.get_rect().has_point(e.position):
 			changelog.get_v_scroll_bar().value-=e.relative.y
 			return
@@ -286,6 +292,8 @@ func draw_menu():
 		label_at(Vector2(96,y-119),fit_title(game.campaign_title,395) if game.started else "Funde seu povoado com Lia",22)
 		for i in choices.size(): menu_button(i,choices[i])
 		label_at(Vector2(96,y+286),"v"+ProjectSettings.get_setting("application/config/version"),17,MINT)
+		panel(music_button(),Color("284655"))
+		label_at(music_button().get_center()+Vector2(0,7),("Música ligada" if game.music.playing else "Música desligada")+"  •  X / M",18,MINT,true)
 		panel(Rect2(560,y-310,s.x-616,620),INK,28)
 		label_at(Vector2(596,y-256),"NOVIDADES    •    v"+history[issue][0],21,MINT)
 		label_at(Vector2(596,y-207),fit_title(history[issue][1],s.x-700),24,GOLD)
@@ -347,10 +355,22 @@ func panel(r,c,radius=14):
 	style.set_corner_radius_all(radius)
 	draw_style_box(style,r)
 
+func revive_button():
+	return Rect2(s*.5+Vector2(-190,88),Vector2(380,70))
+
 func _draw():
 	changelog.visible=!game.playing and screen=="home"
 	if !game.playing:
 		draw_menu()
+		return
+	if game.death_time>0:
+		var t=smoothstep(0,1.4,game.death_time)
+		draw_rect(Rect2(Vector2.ZERO,s),Color(.12,.025,.05,.22+.66*t))
+		label_at(s*.5-Vector2(0,32+40*(1-t)),"Você morreu",64,Color(1,.6,.46,t),true)
+		if game.death_time>=1.4:
+			label_at(s*.5+Vector2(0,28),"Seus itens e sua experiência estão a salvo.",23,Color.WHITE,true)
+			panel(revive_button(),GOLD)
+			label_at(revive_button().get_center()+Vector2(0,8),"Voltar ao vale  •  A / Enter",24,INK,true)
 		return
 	if game.plan.active:
 		game.plan.draw(self)
@@ -395,14 +415,14 @@ func _draw():
 		if value>0: panel(Rect2(150,y-7,1.88*value,14),GOLD if i else Color("ff7869"),6)
 	panel(Rect2(s.x*.5-98,34,196,48),INK)
 	var realm = game.guide.state
-	label_at(Vector2(s.x*.5,66),"Despensa   %d"%realm.stock if realm.village!="" else "Fale com Lia",21,GOLD,true)
+	label_at(Vector2(s.x*.5,66),"Frutos %d  •  Pratos %d"%[realm.stock,game.village.data.meals] if realm.village!="" else "Fale com Lia",17,GOLD,true)
 	panel(Rect2(s.x-404,34,248,48),INK)
 	label_at(Vector2(s.x-280,66),game.cycle.clock_text,19,MINT,true)
 	if game.cycle.dark:
 		label_at(Vector2(s.x-280,139),"Ao relento   %d"%game.residents.unprotected(),18,GOLD,true)
 	if game.cycle.dark and game.cycle.protected_here():
 		label_at(Vector2(s.x-280,111),"Luz de Lia",18,GOLD,true)
-	if game.village.data.lots.size():
+	if realm.village!="":
 		var button=game.plan.map_button()
 		panel(button,INK)
 		label_at(button.get_center()+Vector2(0,7),"Vila  •  M / ←",20,MINT,true)
