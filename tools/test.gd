@@ -339,6 +339,23 @@ func run():
 	assert(inv.active and !inv.inspecting)
 	var tap=InputEventScreenTouch.new()
 	tap.pressed=true
+	assert(inv.order.size()==20)
+	var inventory_before=game.bag.duplicate()
+	tap.position=inv.origin(game.hud)+inv.card(5).get_center()
+	game._input(tap)
+	var slide=InputEventScreenDrag.new()
+	slide.position=inv.origin(game.hud)+inv.cell(19).get_center()
+	game._input(slide)
+	tap.pressed=false
+	tap.position=slide.position
+	game._input(tap)
+	assert(inv.order[19]==5 and inv.order[4]==20 and !inv.inspecting)
+	for button in [JOY_BUTTON_Y,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_A]:
+		btn.button_index=button
+		game._input(btn)
+	assert(inv.order[18]==5 and inv.order[19]==19 and game.bag==inventory_before)
+	assert(game.Campaigns.read(1).inventory_order==inv.order)
+	tap.pressed=true
 	tap.position=inv.origin(game.hud)+inv.card(3).get_center()
 	game._input(tap)
 	assert(inv.item==3 and inv.inspecting)
@@ -448,6 +465,7 @@ func run():
 	assert(next.world.changes==game.world.changes and next.started and next.guide.quest==2)
 	assert(next.guide.state==realm)
 	assert(next.shelter.data==game.shelter.data and next.shelter.doors.has("Casa"))
+	assert(next.pack.order==game.pack.order)
 	assert(next.bar==game.bar and next.bag==game.bag and next.reserve[3]==1 and next.slot==3)
 	assert(next.people.size()==4)
 	assert(next.bonds.state.partner=="Sara")
@@ -563,6 +581,16 @@ func run():
 		root.get_texture().get_image().save_png("res://dist/equipar.png")
 	restored._input(tap)
 	assert(s.gear==0)
+	if render:
+		for id in [1,3,0]:
+			tap.position=restored.pack.origin(restored.hud)+restored.pack.gear_slot(id).get_center()
+			restored._input(tap)
+			tap.position=restored.pack.origin(restored.hud)+restored.pack.USE.get_center()
+			restored._input(tap)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			assert(s.gear==id and restored.pack.portrait.equipped==id)
+			root.get_texture().get_image().save_png("res://dist/personagem%d.png"%id)
 	restored.pack.toggle(restored)
 	restored.time=200
 	restored.player.rotation.y=PI

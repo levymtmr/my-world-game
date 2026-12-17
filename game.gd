@@ -157,6 +157,7 @@ func _ready():
 			bag = data.bag
 			drops.saved=data.get("drops",[])
 			bar = data.get("bar",bar)
+			pack.restore_layout(data.get("inventory_order",[]))
 			reserve = data.get("reserve",reserve)
 			slot = data.get("slot",1)
 			tool_focus=data.get("tool_focus",true)
@@ -227,7 +228,7 @@ func _replace_world(id,title):
 func save():
 	if !started: return true
 	var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-	var data={"drops":drops.snapshot(),"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"tool_focus":tool_focus,"hp":hp,"food":food,"time":time}
+	var data={"drops":drops.snapshot(),"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"inventory_order":pack.order,"slot":slot,"tool_focus":tool_focus,"hp":hp,"food":food,"time":time}
 	data.title=campaign_title
 	data.world_seed=world.world_seed
 	data.saved_at=Time.get_unix_time_from_system()

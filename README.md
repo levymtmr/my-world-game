@@ -102,7 +102,7 @@ Para abrir a ficha, toque no nível ou nas barras de vida e alimentação, press
 
 ## Vida na vila e nova mochila • 0.8.0
 
-Os itens minerados caem e ficam salvos no mundo. Chegue a menos de 2,85 blocos para atraí-los. Na mochila, selecione um dos quatro ícones sob o retrato e confirme com o botão na tela, A ou Enter. Retirar uma arma devolve a picareta à mão. A grade mostra apenas ícones. Abra os detalhes para consultar quantidades e reservas antes de usar o item.
+Os itens minerados caem e ficam salvos no mundo. Chegue a menos de 2,85 blocos para atraí-los. Na mochila, selecione um dos quatro equipamentos na grade e confirme com o botão na tela, A ou Enter. Retirar uma arma devolve a picareta à mão. A grade mostra apenas ícones. Abra os detalhes para consultar quantidades e reservas antes de usar o item.
 
 Durante o dia os moradores passeiam perto de seus postos. À noite precisam de uma casa ativa com vaga e uma rota livre até a varanda. Eles abrem a porta, entram e permanecem visíveis dentro da casa. O jogador continua podendo conversar diretamente com os moradores disponíveis, sem legendas das conversas entre eles.
 
@@ -151,3 +151,10 @@ Ao usar o controle físico, os comandos virtuais dão lugar às dicas de control
 ## Barra rápida • 0.12.1
 
 Os cinco primeiros espaços mantêm a ordem definida na mochila. A picareta ocupa o sexto. Depois de abrir o baú inicial, aparecem espada, arco e cajado nos espaços 7 a 9. Toque no ícone, use LB e RB, a roda do mouse ou as teclas de 1 a 9. O contorno dourado indica a seleção. Com um equipamento selecionado, o traço verde marca o material usado por Colocar. Selecionar um bloco volta à picareta.
+
+
+## Mochila e personagem • 0.13.0
+
+A grade de 5 × 4 permite reorganizar os dez tipos atuais entre vinte posições. Os materiais continuam empilhados. Arraste um ícone até uma posição vazia ou ocupada para mover ou trocar. No controle, com os detalhes fechados, selecione o ícone, pressione Y, escolha o destino e confirme com A. No teclado, use M, setas e Enter. A ordem é salva por campanha e independe da barra rápida.
+
+A prévia 3D de corpo inteiro mostra o equipamento em uso. Abrir os detalhes de outro item mantém a aparência atual até você equipá-lo. A roupa é fixa nesta versão.

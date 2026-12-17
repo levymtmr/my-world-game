@@ -24,19 +24,3 @@ static func gear(h,i,p,k):
 		h.draw_circle(p+b*.73,k*.43,Color("a2352a"))
 		h.draw_circle(p+b*.73,k*.32,c)
 		h.draw_circle(p+b*.73,k*.17,h.GOLD)
-
-static func hero(h,p,i):
-	var palette={"h":"352331","s":"e1a168","e":"142436","t":"1b8d93","l":"67e3c3","b":"294457","g":"ffcb63","w":"fff2b1","r":"ab4736","d":"663d30"}
-	var rows=[
-		"    hhhhh   ","   hhhhhhh  ","   hhsssshh ","   hsesesh  ",
-		"    sssss   ","   rrrrrrr  ","  gltttttlg ","  bttlltttb ",
-		"  btltgtttb ","  dtttttttd ","  ssddggdss ","  ssbbbbbss ",
-		"   rbb bb r ","   rbb bb r ","   ddd ddd  ","  dddd dddd "]
-	h.draw_circle(p,104,Color("153949"))
-	h.draw_arc(p,105,0,TAU,64,Color("527480"),2,true)
-	for y in rows.size():
-		for x in rows[y].length():
-			var code=rows[y][x].to_lower()
-			if palette.has(code):
-				h.draw_rect(Rect2(p+Vector2(x-6,y-8)*11,Vector2.ONE*11),Color(palette[code]))
-	gear(h,i,p+Vector2(66,3),43)

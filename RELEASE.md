@@ -1,5 +1,5 @@
-## Mochila por ícones
+## Seu personagem em 3D
 
-Toque em um ícone para ver os detalhes. Toque de novo para recolher. No controle, use o direcional e A para consultar, B para voltar.
+A mochila tem 20 espaços. Arraste os ícones para organizar a grade. No controle, use Y e escolha o destino com o direcional e A. A organização fica salva por campanha.
 
-O período do dia substitui o relógio na tela. A animação de sono acompanha a passagem da noite sem números.
+Confira o personagem de corpo inteiro. Ao equipar a picareta, espada, arco ou cajado, a prévia mostra o novo item na mão.
