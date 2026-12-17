@@ -3,11 +3,11 @@ extends RefCounted
 const Art=preload("res://icones.gd")
 const OPEN = Rect2(342,22,82,76)
 const CLOSE = Rect2(862,26,126,54)
-const USE = Rect2(648,297,340,62)
-const STORE = Rect2(648,372,164,58)
-const TAKE = Rect2(824,372,164,58)
-const PREV = Rect2(602,510,84,60)
-const NEXT = Rect2(904,510,84,60)
+const USE = Rect2(650,400,338,68)
+const STORE = Rect2(650,486,162,62)
+const TAKE = Rect2(826,486,162,62)
+const PREV = Rect2(36,507,72,60)
+const NEXT = Rect2(520,507,72,60)
 const NOTES = ["","Base para caminhos e aterros.","Usada nas obras e nas trocas com Maria.","Material para a vila e as obras de Marck.","Blocos de folhagem para decorar.","Acende a lanterna na missão de Lia.","Recupera até 38 pontos de alimentação."]
 var sheet=false
 var cursor=0
@@ -16,12 +16,19 @@ var active = false
 var item = 1
 var message = ""
 
+var inspecting=false
+
 func card(id):
-	var i = id-1
-	return Rect2(338+(i%3)*96,165+floori(i/3.0)*117,89,110)
+	var i=id-1
+	return Rect2(328+(i%5)*134,106+floori(i/5.0)*130,122,118)
 
 func gear_slot(i):
-	return Rect2(32+i*72,358,65,71)
+	return card(7+i)
+
+func inspect(id):
+	inspecting=!inspecting or item!=id
+	item=id
+	message=""
 
 func origin(h):
 	return (h.s-Vector2(1020,608))*.5
@@ -35,7 +42,8 @@ func toggle(g):
 	g.cycle.pending=false
 	g.outline.hide()
 	g.pick.visible=!active and g.combat.stats.gear==0
-	item=g.slot
+	inspecting=false
+	item=7+g.combat.stats.gear if g.tool_focus else g.slot
 	message=""
 	if !OS.has_feature("mobile"):
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if active else Input.MOUSE_MODE_CAPTURED
@@ -99,25 +107,21 @@ func handle(g,e):
 		return
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		var p=e.position-origin(g.hud)
-		for id in range(1,7):
+		for id in range(1,11):
 			if card(id).has_point(p):
-				item=id
-				message=""
-				return
-		for i in 4:
-			if gear_slot(i).has_point(p):
-				item=7+i
-				message=""
+				inspect(id)
 				return
 		if MAKE.has_point(p):
 			workshop=true
 			message=""
 		elif CLOSE.has_point(p): toggle(g)
-		elif STORE.has_point(p): transfer(g,1)
-		elif TAKE.has_point(p): transfer(g,-1)
+		elif !inspecting: return
 		elif USE.has_point(p): use(g)
-		elif PREV.has_point(p): move_item(g,-1)
-		elif NEXT.has_point(p): move_item(g,1)
+		elif item<=6 and STORE.has_point(p): transfer(g,1)
+		elif item<=6 and TAKE.has_point(p): transfer(g,-1)
+		elif item<6 and PREV.has_point(p): move_item(g,-1)
+		elif item<6 and NEXT.has_point(p): move_item(g,1)
+		else: inspecting=false
 		return
 	var key=-1
 	var button=-1
@@ -125,8 +129,17 @@ func handle(g,e):
 	elif e is InputEventJoypadButton and e.pressed: button=e.button_index
 	else: return
 	message=""
-	if key in [KEY_ESCAPE,KEY_I,KEY_TAB] or button in [JOY_BUTTON_BACK,JOY_BUTTON_B,JOY_BUTTON_START]: toggle(g)
-	elif key==KEY_LEFT or button==JOY_BUTTON_DPAD_LEFT: item=posmod(item-2,10)+1
+	if inspecting and (key==KEY_ESCAPE or button==JOY_BUTTON_B): inspecting=false
+	elif key in [KEY_ESCAPE,KEY_I,KEY_TAB] or button in [JOY_BUTTON_BACK,JOY_BUTTON_B]: toggle(g)
+	elif key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN] or button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]:
+		inspecting=false
+		if key==KEY_LEFT or button==JOY_BUTTON_DPAD_LEFT: item=posmod(item-2,10)+1
+		elif key==KEY_RIGHT or button==JOY_BUTTON_DPAD_RIGHT: item=item%10+1
+		else: item=(item+4)%10+1
+	elif key in [KEY_ENTER,KEY_KP_ENTER] or button==JOY_BUTTON_A:
+		if inspecting: use(g)
+		else: inspect(item)
+	elif !inspecting: return
 	elif key==KEY_RIGHT or button==JOY_BUTTON_DPAD_RIGHT: item=item%10+1
 	elif key in [KEY_UP,KEY_DOWN] or button in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]:
 		var up=key==KEY_UP or button==JOY_BUTTON_DPAD_UP
@@ -175,7 +188,7 @@ func draw(h):
 	var slate=Color("284656")
 	h.draw_rect(Rect2(Vector2.ZERO,h.s),Color("041425ac"))
 	h.draw_set_transform(origin(h))
-	h.panel(Rect2(0,0,1020,608),Color("0d2432fc"),25)
+	h.panel(Rect2(0,0,1020,608 if inspecting or workshop or sheet else 388),Color("0d2432fc"),25)
 	action(h,profile.TAB,"Itens" if sheet else "Ficha",slate)
 	if sheet:
 		action(h,CLOSE,"Fechar",slate)
@@ -190,58 +203,62 @@ func draw(h):
 		draw_recipes(h)
 		return
 	var gear=g.combat.stats.gear
-	Art.hero(h,Vector2(168,205),gear)
-	h.label_at(Vector2(170,339),g.combat.NAMES[gear],20,h.GOLD,true)
-	for i in 4:
-		var r=gear_slot(i)
-		h.panel(r,h.GOLD if item==7+i else (h.MINT if i==gear else slate),9)
-		h.panel(r.grow(-3),h.INK,7)
-		Art.gear(h,i,r.get_center(),21)
-		if i>0 and !g.combat.stats.loot:
-			h.panel(r.grow(-3),Color("0c2232bb"),7)
-			h.label_at(r.get_center()+Vector2(0,6),"Baú",16,Color.WHITE,true)
-	h.label_at(Vector2(338,140),"MATERIAIS",20,h.MINT)
-	for id in range(1,7):
+	Art.hero(h,Vector2(166,224),gear)
+	for id in range(1,11):
 		var r=card(id)
-		h.panel(r,h.GOLD if item==id else slate,10)
-		h.panel(r.grow(-3),Color("244655") if item==id else h.INK,8)
-		icon(h,id,r.get_center()-Vector2(0,12),21)
-		h.label_at(r.position+Vector2(45,96),h.NAMES[id],16,Color.WHITE,true)
-		h.label_at(r.position+Vector2(9,23),str(g.bag[id]),16,h.MINT)
+		var focused=item==id and (inspecting or !h.touch_mode)
+		h.panel(r,h.GOLD if focused else (h.MINT if id==7+gear else slate),16)
+		h.panel(r.grow(-3),Color("244655") if focused else h.INK,13)
+		if id<=6:
+			icon(h,id,r.get_center(),35)
+			if g.bag[id]+g.reserve[id]==0: h.panel(r.grow(-3),Color("0c223288"),13)
+		else:
+			Art.gear(h,id-7,r.get_center(),38)
+			if id>7 and !g.combat.stats.loot:
+				h.panel(r.grow(-3),Color("0c2232bc"),13)
+				var lock_pos=r.end-Vector2(24,24)
+				h.draw_arc(lock_pos-Vector2(0,4),6,PI,TAU,12,h.GOLD,3,true)
+				h.panel(Rect2(lock_pos-Vector2(9,4),Vector2(18,14)),h.GOLD,4)
+	if inspecting:
+		draw_details(h,slate)
+	h.draw_set_transform(Vector2.ZERO)
+	if !h.touch_mode:
+		var hint=h.hint("Ver detalhes","A","Enter")
+		if inspecting:
+			hint=h.hint("Usar","A","Enter")+"      "+h.hint("Voltar","B","Esc")
+			if item<=6: hint+="      "+h.hint("Reservar","X","R")+"      "+h.hint("Liberar","Y","L")
+			if item<6: hint+="      "+h.hint("Mover","LB / RB","Q / E")
+		h.label_at(Vector2(h.s.x*.5,origin(h).y+(641 if inspecting else 425)),hint,18,Color.WHITE,true)
+
+func draw_details(h,slate):
+	var g=h.game
+	h.draw_line(Vector2(32,376),Vector2(988,376),Color("345260"),2)
 	if item<=6:
-		h.label_at(Vector2(648,141),h.NAMES[item],29,h.GOLD)
-		h.label_at(Vector2(648,181),NOTES[item],16)
-		h.label_at(Vector2(648,224),"Livres   %d     Reservados   %d"%[g.bag[item],g.reserve[item]],19,h.MINT)
-		h.label_at(Vector2(648,265),message,17,h.GOLD)
+		h.label_at(Vector2(36,419),h.NAMES[item],29,h.GOLD)
+		h.label_at(Vector2(36,455),NOTES[item],19)
+		h.label_at(Vector2(36,489),"Livres   %d      Reservados   %d"%[g.bag[item],g.reserve[item]],19,h.MINT)
 		action(h,USE,"Comer fruto" if item==6 else "Equipar bloco",h.MINT if g.bag[item] else slate)
 		action(h,STORE,"Reservar 1",slate)
 		action(h,TAKE,"Liberar 1",slate)
+		if item<6:
+			action(h,PREV,"‹",slate)
+			action(h,NEXT,"›",slate)
+			for i in 5:
+				var r=Rect2(134+i*75,507,60,60)
+				h.panel(r,h.GOLD if g.bar[i]==item else slate,12)
+				h.panel(r.grow(-3),h.INK,9)
+				icon(h,g.bar[i],r.get_center(),18)
+		else:
+			h.label_at(Vector2(36,546),"Alimentação   %d / 100"%roundi(g.food),21,h.GOLD)
+		h.label_at(Vector2(820,585),message,17,h.GOLD,true)
 	else:
 		var i=item-7
 		var locked=i>0 and !g.combat.stats.loot
-		h.label_at(Vector2(648,141),g.combat.NAMES[i],29,h.GOLD)
-		h.label_at(Vector2(648,181),profile.DESC[i],20)
-		h.label_at(Vector2(648,224),"Dano   %d"%g.combat.power(i) if i else "Ferramenta padrão",19,h.MINT)
-		var label="Equipar" if gear!=i else ("Desequipar" if i else "Em uso")
+		h.label_at(Vector2(36,427),g.combat.NAMES[i],29,h.GOLD)
+		h.label_at(Vector2(36,470),profile.DESC[i],21)
+		h.label_at(Vector2(36,513),"Dano   %d"%g.combat.power(i) if i else "Ferramenta padrão",19,h.MINT)
+		var label="Equipar" if g.combat.stats.gear!=i else ("Desequipar" if i else "Em uso")
 		action(h,USE,"No baú inicial" if locked else label,slate if locked else h.MINT)
-	h.label_at(Vector2(32,480),"Barra rápida",21,h.MINT)
-	for i in 5:
-		var r=Rect2(32+i*106,498,94,82)
-		h.panel(r,h.GOLD if g.bar[i]==item else slate)
-		h.panel(r.grow(-3),h.INK)
-		icon(h,g.bar[i],r.get_center(),22)
-		h.label_at(r.position+Vector2(8,22),str(i+1),15)
-	if item<6:
-		action(h,PREV,"‹",slate)
-		action(h,NEXT,"›",slate)
-		h.label_at(Vector2(795,547),"Mover na barra",20,Color.WHITE,true)
-	elif item==6:
-		h.label_at(Vector2(602,545),"Alimentação   %d / 100"%roundi(g.food),21,h.MINT)
-	h.draw_set_transform(Vector2.ZERO)
-	var hint="Reservados ficam protegidos de trocas, obras e consumo."
-	if h.pad_mode and !h.touch_mode: hint="Direcional  escolher     A  usar     X  reservar     Y  liberar     LB / RB  mover     B  fechar"
-	elif !h.touch_mode: hint="Setas  escolher     Enter  usar     R  reservar     L  liberar     Q / E  mover     Esc  fechar"
-	h.label_at(Vector2(h.s.x*.5,h.s.y*.5+338),hint,18,Color.WHITE,true)
 
 const MAKE=Rect2(588,26,254,54)
 var workshop=false

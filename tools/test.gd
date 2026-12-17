@@ -329,12 +329,27 @@ func run():
 	var before=game.time
 	await physics_frame
 	await physics_frame
-	assert(game.time==before)
+	assert(game.time==before and !inv.inspecting)
+	var old_food=game.food
+	btn.button_index=JOY_BUTTON_A
+	game._input(btn)
+	assert(inv.inspecting and inv.active and old_food==game.food)
+	btn.button_index=JOY_BUTTON_B
+	game._input(btn)
+	assert(inv.active and !inv.inspecting)
 	var tap=InputEventScreenTouch.new()
 	tap.pressed=true
 	tap.position=inv.origin(game.hud)+inv.card(3).get_center()
 	game._input(tap)
-	assert(inv.item==3)
+	assert(inv.item==3 and inv.inspecting)
+	game._input(tap)
+	assert(!inv.inspecting)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/grade.png")
+	game._input(tap)
+	assert(inv.inspecting)
 	var logs=game.bag[3]
 	btn.button_index=JOY_BUTTON_X
 	game._input(btn)
@@ -415,7 +430,7 @@ func run():
 		root.get_texture().get_image().save_png("res://dist/sono.png")
 	game.sleeping.tick(game,2.2)
 	assert(!game.sleeping.active and game.cam.transform.is_equal_approx(camera_before))
-	assert(game.hp==85 and !game.cycle.dark and game.cycle.clock_text.contains("06:00"))
+	assert(game.hp==85 and !game.cycle.dark and game.cycle.phase=="Aurora" and is_equal_approx(fmod(game.time*24/game.cycle.PERIOD+8,24),6.0))
 	game.player.position=game.SPAWN
 	game.player.rotation=Vector3.ZERO
 	game.cam.rotation.x=-.72

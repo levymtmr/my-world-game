@@ -83,15 +83,11 @@ func status(g,c):
 	var pause=h.pause_rect()
 	plate(pause)
 	symbol("Pausa",pause.get_center(),MILK)
-	var clock=Rect2(h.s.x-338,26,201,68)
+	var clock=Rect2(h.s.x-295,26,158,68)
 	plate(clock)
 	var night=g.cycle.dark
-	symbol("Lua" if night else "Sol",clock.position+Vector2(28,34),h.MINT if night else h.GOLD)
-	var clock_text=g.cycle.clock_text.split("  •  ")
-	if clock_text.size()>=3:
-		h.label_at(clock.position+Vector2(55,30),clock_text[1],24,MILK)
-		var phase="Manhã" if clock_text[2]=="Dia" and int(clock_text[1].left(2))<12 else ("Tarde" if clock_text[2]=="Dia" else clock_text[2])
-		h.label_at(clock.position+Vector2(55,52),"Dia "+clock_text[0].trim_prefix("D")+"  ·  "+phase,16,SOFT)
+	symbol("Lua" if night else "Sol",clock.position+Vector2(32,34),h.MINT if night else h.GOLD)
+	h.label_at(clock.position+Vector2(97,41),g.cycle.phase,19,MILK,true)
 	var realm=g.guide.state
 	if realm.village!="":
 		var button=g.plan.map_button()
@@ -167,6 +163,7 @@ func controls(g,c):
 			caption="Comer"
 			h.label_at(p+Vector2(23,-12),str(g.bag[6]),15,MILK,true)
 		elif key=="Clarão" and g.cycle.cooldown>0:
-			h.label_at(icon+Vector2(0,7),str(ceili(g.cycle.cooldown))+" s",20,h.GOLD,true)
+			symbol(key,icon,SOFT)
+			h.draw_arc(p,radius-4,-PI/2,TAU*(1-g.cycle.cooldown/5)-PI/2,48,h.GOLD,4,true)
 		else: symbol(key,icon,color)
 		h.label_at(p+Vector2(0,30 if key=="Minerar" else 24),caption,18 if key=="Minerar" else 16,color,true)

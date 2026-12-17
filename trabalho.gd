@@ -246,6 +246,6 @@ func draw(h):
 			h.label_at(r.get_center()+Vector2(0,7),ROLES[j],20,h.INK if active else Color.WHITE,true)
 	h.label_at(Vector2(34,489),"Por ciclo    •    Carne  +%d    •    Tábuas  +%d    •    Refeições  +%d"%[2 if town.count_active("Cabana") else 1,2 if data.tech>=1 else 1,3 if data.tech>=2 else 2],19)
 	var study=["Corte preciso • 2 tábuas por tronco","Conservas • 3 refeições por carne","Corte preciso e Conservas concluídos"][data.tech]
-	h.label_at(Vector2(34,528),"Oficina   •   "+study+("   (%d / 60 s)"%int(data.study) if data.tech<2 else ""),19,h.MINT)
+	h.label_at(Vector2(34,528),"Oficina   •   "+study,19,h.MINT)
 	h.label_at(Vector2(34,576),note if note else h.hint("Escolha uma função. O trabalho pausa à noite.","A","Enter"),19,h.GOLD)
 	h.draw_set_transform(Vector2.ZERO)

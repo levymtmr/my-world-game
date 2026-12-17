@@ -5,7 +5,6 @@ var game
 var enemies = []
 var dark = false
 var phase = "Dia"
-var clock_text = ""
 var cooldown = 0.0
 var damage_delay = 0.0
 var next_wave = 0.0
@@ -31,10 +30,8 @@ func protected_here():
 func tick(dt):
 	var hours=game.time*24/PERIOD+8
 	var h=fmod(hours,24)
-	var day=1+floori(hours/24)
 	var night=h>=19 or h<5
-	phase="Noite" if night else ("Aurora" if h<7 else ("Poente" if h>=17 else "Dia"))
-	clock_text="D%d  •  %02d:%02d  •  %s"%[day,int(h),int(fmod(h,1)*60),phase]
+	phase="Noite" if night else ("Aurora" if h<7 else ("Poente" if h>=17 else ("Manhã" if h<12 else "Tarde")))
 	var light=smoothstep(5,7,h)*(1-smoothstep(17,19,h))
 	var sunset=4*light*(1-light)
 	var env=game.cam.environment

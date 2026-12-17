@@ -42,7 +42,7 @@ func finish(g):
 	g.hp=minf(g.combat.max_hp(),g.hp+30)
 	g.combat.sync()
 	g.chime(660)
-	g.tell("Amanheceu às 6h  •  +%d PV"%roundi(g.hp-before))
+	g.tell("Amanheceu  •  +%d PV"%roundi(g.hp-before))
 	g.save()
 
 func draw(h):
@@ -68,6 +68,4 @@ func draw(h):
 		for i in 12:
 			var ray=Vector2.from_angle(i*TAU/12)
 			h.draw_line(orb+ray*28,orb+ray*35,gold,3)
-	var minute=roundi((start_hour+duration*t)*60)%1440
-	h.label_at(mid+Vector2(0,6),"%02d:%02d"%[minute/60,minute%60],51,Color.WHITE,true)
-	h.label_at(mid+Vector2(0,101),"Descansando" if t<.87 else "O vale desperta",26,gold,true)
+	h.label_at(mid+Vector2(0,10),"Descansando" if t<.87 else "O vale desperta",31,gold,true)

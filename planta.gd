@@ -4,7 +4,7 @@ var game
 const MAP_BUTTON=Rect2(0,0,76,68)
 
 func map_button():
-	return Rect2(Vector2(game.hud.s.x-424,26),MAP_BUTTON.size)
+	return Rect2(Vector2(game.hud.s.x-381,26),MAP_BUTTON.size)
 
 var town
 var active=false

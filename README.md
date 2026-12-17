@@ -72,7 +72,8 @@ A mochila pausa a simulação. O painel mostra seis tipos de recursos e as suas 
 | Ação | Tela | Controle | Teclado |
 |---|---|---|---|
 | Abrir | Mochila | View / Select | I ou Tab |
-| Escolher | Cartão do item | Direcional | Setas |
+| Consultar detalhes | Toque no ícone | Direcional e A | Setas e Enter |
+| Recolher detalhes | Mesmo ícone | B | Esc |
 | Equipar ou comer | Equipar bloco ou Comer fruto | A | Enter |
 | Reservar uma unidade | Reservar 1 | X | R |
 | Liberar uma unidade | Liberar 1 | Y | L |
@@ -101,7 +102,7 @@ Para abrir a ficha, toque no nível ou nas barras de vida e alimentação, press
 
 ## Vida na vila e nova mochila • 0.8.0
 
-Os itens minerados caem e ficam salvos no mundo. Chegue a menos de 2,85 blocos para atraí-los. Na mochila, selecione um dos quatro ícones sob o retrato e confirme com o botão na tela, A ou Enter. Retirar uma arma devolve a picareta à mão. A grade de materiais mantém as pilhas e as reservas separadas.
+Os itens minerados caem e ficam salvos no mundo. Chegue a menos de 2,85 blocos para atraí-los. Na mochila, selecione um dos quatro ícones sob o retrato e confirme com o botão na tela, A ou Enter. Retirar uma arma devolve a picareta à mão. A grade mostra apenas ícones. Abra os detalhes para consultar quantidades e reservas antes de usar o item.
 
 Durante o dia os moradores passeiam perto de seus postos. À noite precisam de uma casa ativa com vaga e uma rota livre até a varanda. Eles abrem a porta, entram e permanecem visíveis dentro da casa. O jogador continua podendo conversar diretamente com os moradores disponíveis, sem legendas das conversas entre eles.
 
@@ -143,7 +144,7 @@ O jogo registra pulos até 120 ms antes de tocar o chão e aceita um salto por a
 
 ## Interface móvel • 0.12.0
 
-O anel em torno do nível mostra a experiência. O sinal de mais indica pontos disponíveis. Toque nesse painel para abrir a ficha. O botão ao lado abre a mochila. Vila fica junto ao relógio após a fundação. O botão de pausa fica no canto superior direito.
+O anel em torno do nível mostra a experiência. O sinal de mais indica pontos disponíveis. Toque nesse painel para abrir a ficha. O botão ao lado abre a mochila. Vila fica junto ao indicador do período do dia após a fundação. O botão de pausa fica no canto superior direito.
 
 Ao usar o controle físico, os comandos virtuais dão lugar às dicas de controle. Toque na tela para recuperar os botões virtuais. As áreas de toque de pular, comer, colocar, minerar ou atacar e usar clarão são independentes. A barra rápida aceita seleção direta.
 

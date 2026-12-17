@@ -1,5 +1,5 @@
-## Equipamentos na barra rápida
+## Mochila por ícones
 
-Toque na picareta, espada, arco ou cajado para equipar. As armas aparecem após abrir o baú inicial. O botão Trocar saiu da tela.
+Toque em um ícone para ver os detalhes. Toque de novo para recolher. No controle, use o direcional e A para consultar, B para voltar.
 
-Use LB e RB para percorrer os materiais e equipamentos. No teclado, use 1 a 9. O traço verde indica o bloco que será colocado enquanto você usa um equipamento.
+O período do dia substitui o relógio na tela. A animação de sono acompanha a passagem da noite sem números.

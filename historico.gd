@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PREVIOUS=[
+	["0.12.1","Equipamentos na barra rápida","Cinco espaços de materiais, picareta e três armas na barra rápida."],
 	["0.12.0","Mais espaço para explorar","Menu e HUD compactos, nível integrado à ficha e dicas conforme o dispositivo."],
 	["0.11.0","A vila em movimento","Animações das oito obras, resolução configurável, controles mais responsivos e avisos de coleta."],
 	["0.10.0","Uma noite no vale","Animação de sono, cabana de caça, enfermaria e pesquisas permanentes da oficina."],
