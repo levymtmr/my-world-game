@@ -39,6 +39,12 @@ func run():
 		game._input(rt)
 		await physics_frame
 	assert(game.rt_window==0 and game.progress==0)
+	assert(game.bag[5]==0 and game.drops.items.size()==1)
+	var start_pos=game.player.position
+	game.player.position.z-=2
+	for i in 45: game.drops.tick(1.0/60)
+	assert(game.bag[5]==1 and game.drops.items.is_empty())
+	game.player.position=start_pos
 	assert(game.guide.nearby)
 	var talk = InputEventJoypadButton.new()
 	talk.button_index = JOY_BUTTON_Y
@@ -455,7 +461,20 @@ func run():
 	assert(s.loot and restored.pack.sheet and s.gear==1)
 	btn.button_index=JOY_BUTTON_A
 	restored._input(btn)
-	assert(!restored.pack.active)
+	assert(!restored.pack.active and s.gear==0)
+	restored.pack.toggle(restored)
+	tap.position=restored.pack.origin(restored.hud)+restored.pack.gear_slot(2).get_center()
+	restored._input(tap)
+	tap.position=restored.pack.origin(restored.hud)+restored.pack.USE.get_center()
+	restored._input(tap)
+	assert(s.gear==2)
+	if render:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/equipar.png")
+	restored._input(tap)
+	assert(s.gear==0)
+	restored.pack.toggle(restored)
 	restored.time=200
 	restored.player.rotation.y=PI
 	restored.cam.rotation.x=0
@@ -521,8 +540,14 @@ func run():
 	var ai=restored.residents
 	restored.cycle.disperse(true)
 	restored.cycle.dark=true
+	var front=town.data.lots.Casa+Vector3i(0,0,3)
+	restored.world.edit(front,2)
+	restored.world.edit(front+Vector3i.UP,2)
 	for n in 500: ai.tick(.05)
 	assert(ai.indoors.size()==4)
+	for person in restored.people:
+		assert(person.visible and person.position.distance_to(Vector3(town.data.lots[ai.homes[person.who]]))<2)
+	assert(restored.people[0].position!=restored.people[1].position)
 	var home=town.data.lots.Casa
 	restored.cycle.spawn(2)
 	var raider=restored.cycle.enemies.back()
@@ -535,7 +560,9 @@ func run():
 	raider=restored.cycle.enemies.back()
 	raider.position=restored.guide.position+Vector3(.7,1,0)
 	ai.pursue(raider,.1)
-	assert(town.data.health.Lia==88)
+	assert(town.data.health.Lia==88 and restored.guide.impact>0)
+	ai.tick(.09)
+	assert(abs(restored.guide.model.rotation.x)>.1)
 	restored.bag[3]=0
 	restored.bag[2]=1
 	assert(!town.repair("Casa") and restored.bag[2]==1)
@@ -546,6 +573,12 @@ func run():
 	restored.cycle.dark=false
 	ai.tick(.01)
 	assert(ai.indoors.is_empty() and town.data.health.Lia==100)
+	for person in restored.people: person.nearby=false
+	for n in 140: ai.tick(.05)
+	assert(restored.people.any(func(person): return person.position!=ai.posts[person.who]))
+	restored.drops.drop(2,Vector3(5,20,5))
+	restored.save()
+	assert(restored.Campaigns.read(1).drops==restored.drops.snapshot())
 	await create_timer(.35).timeout
 	print("PASS")
 	quit()

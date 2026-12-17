@@ -98,3 +98,9 @@ O baú inicial libera os três equipamentos de uma vez. Mire nele e toque em Abr
 A espada acerta um arco frontal, o arco dispara flechas ilimitadas e o cajado lança uma bola de fogo que afeta as sombras próximas do impacto. A luz da praça e o clarão continuam disponíveis. Dispersar uma sombra com o clarão não dá XP.
 
 Abra Ficha pelo HUD, ↓ no direcional ou P. Use o direcional e A, as setas e Enter ou toque na linha desejada. A ficha pausa o jogo. Cada sombra alada derrotada rende 25 XP e cada vulto rende 40 XP. O primeiro nível exige 60 XP e cada próximo exige mais 30. A cada nível, distribua três pontos livremente. Cada ponto dá +15 de vida máxima, +5 de dano de espada, +4 de dano de arco ou +7 de dano de magia. A distribuição é permanente na campanha.
+
+## Vida na vila e nova mochila • 0.8.0
+
+Os itens minerados caem e ficam salvos no mundo. Chegue a menos de 2,85 blocos para atraí-los. Na mochila, selecione um dos quatro ícones sob o retrato e confirme com o botão na tela, A ou Enter. Retirar uma arma devolve a picareta à mão. A grade de materiais mantém as pilhas e as reservas separadas.
+
+Durante o dia os moradores passeiam perto de seus postos. À noite precisam de uma casa ativa com vaga e uma rota livre até a varanda. Eles abrem a porta, entram e permanecem visíveis dentro da casa. O jogador continua podendo conversar diretamente com os moradores disponíveis, sem legendas das conversas entre eles.

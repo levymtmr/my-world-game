@@ -1,9 +1,7 @@
-## Planeje e proteja sua vila
+## Vida na vila e nova mochila
 
-Escolha a posição de cada obra no mapa aéreo. Construa várias casas sem substituir as anteriores.
+Moradores passeiam de dia, reagem aos golpes e passam pela porta para se abrigar à noite. As conversas entre eles não aparecem mais na tela.
 
-Cada casa abriga dois moradores à noite. Deixe livre o caminho até a porta. Guardas ficam no quartel.
+Veja os materiais em grade e o personagem com seu equipamento. Selecione uma arma e toque em Equipar ou Desequipar.
 
-Sombras também atacam moradores e obras. Abra Vila para reparar uma estrutura com 1 tronco e 1 pedra.
-
-Veja o histórico no menu e acompanhe as novidades durante os próximos downloads.
+Ao minerar, os itens caem no chão. Aproxime-se para atraí-los. O que ficar no terreno será salvo na campanha.

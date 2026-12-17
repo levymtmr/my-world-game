@@ -38,6 +38,7 @@ var combat=preload("res://combate.gd").new()
 var cycle = preload("res://noite.gd").new()
 var guide = preload("res://guia.gd").new()
 var shelter=preload("res://abrigo.gd").new()
+var drops=preload("res://coleta.gd").new()
 var residents=preload("res://moradores.gd").new()
 var plan=preload("res://planta.gd").new()
 var village = preload("res://vila.gd").new()
@@ -129,6 +130,7 @@ func _ready():
 			player.rotation.y = data.yaw
 			cam.rotation.x = data.pitch
 			bag = data.bag
+			drops.saved=data.get("drops",[])
 			bar = data.get("bar",bar)
 			reserve = data.get("reserve",reserve)
 			slot = data.get("slot",1)
@@ -149,6 +151,7 @@ func _ready():
 	shelter.setup(self)
 	add_child(village)
 	village.setup(self)
+	add_child(drops)
 	add_child(residents)
 	add_child(plan)
 	guide.game=self
@@ -197,7 +200,7 @@ func _replace_world(id,title):
 func save():
 	if !started: return true
 	var angles = hud.chat.saved_angles if hud.chat.visible else Vector2(player.rotation.y,cam.rotation.x)
-	var data={"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
+	var data={"drops":drops.snapshot(),"hero":combat.stats,"shelter":shelter.data,"relationships":bonds.state,"town":village.data,"realm":guide.state,"lia":guide.quest,"changes":world.changes,"pos":player.position,"yaw":angles.x,"pitch":angles.y,"bag":bag,"reserve":reserve,"bar":bar,"slot":slot,"hp":hp,"food":food,"time":time}
 	data.title=campaign_title
 	data.world_seed=world.world_seed
 	data.saved_at=Time.get_unix_time_from_system()
@@ -378,6 +381,7 @@ func _physics_process(dt):
 		autosave = 0
 	combat.tick(dt)
 	cycle.tick(dt)
+	drops.tick(dt)
 	look(stick(2)*dt*2.7)
 	var keys = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	var move = (keys+stick(0)+hud.motion).limit_length()
@@ -465,10 +469,9 @@ func interact(dt,mining,building):
 			rt_window = 0
 			world.edit(p,0)
 			var item = 1 if id==6 else (6 if id==8 else id)
-			bag[item]+=1
+			drops.drop(item,Vector3(p)+Vector3.ONE*.5)
 			guide.state.mined+=1
 			chime(880 if id==5 else 260)
-			if id==5 and bag[5]==1: tell("Âmbar encontrado • Converse com Lia")
 			progress = 0
 
 func guide_cell(p):

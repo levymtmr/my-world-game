@@ -14,7 +14,49 @@ var nearby = false
 var quest = 0
 var marker = Label3D.new()
 
+var model=Node3D.new()
+var limbs=[]
+var phase=0.0
+var impact=0.0
+var facing=0.0
+
+func animate(dt,step):
+	impact=maxf(0,impact-dt)
+	var walking=step.length_squared()>.000001
+	if walking:
+		facing=atan2(step.x,step.z)
+		phase+=step.length()*5
+	rotation.y=lerp_angle(rotation.y,facing,minf(1,dt*12))
+	var swing=sin(phase)*.55 if walking else 0.0
+	for i in limbs.size():
+		var arm=i%2==1
+		var angle=swing*(-1 if i<2 else 1)*(-1 if arm else 1)
+		limbs[i].rotation.x=lerpf(limbs[i].rotation.x,angle,minf(1,dt*20))
+	var recoil=sin(PI*impact/.36)
+	model.position.y=absf(swing)*.14+sin(game.time*3+who.length())*.016
+	model.position.z=-recoil*.23
+	model.rotation.x=-recoil*.26
+	model.rotation.z=recoil*.12
+	if impact==0 and model.has_meta("hit"):
+		model.remove_meta("hit")
+		for mesh in model.find_children("*","MeshInstance3D",true,false):
+			mesh.material_override.emission_enabled=false
+
+func react():
+	impact=.36
+	model.set_meta("hit",true)
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		mesh.material_override.emission_enabled=true
+		mesh.material_override.emission=Color("da3828")
+
 func _ready():
+	add_child(model)
+	for side in [-1,1]:
+		for joint in [Vector3(side*.15,.5,0),Vector3(side*.38,1.09,0)]:
+			var limb=Node3D.new()
+			model.add_child(limb)
+			limb.position=joint
+			limbs.append(limb)
 	# Find an open spot even in a previously edited world.
 	var center = {"Lia":Vector2i(26,26),"Marck":Vector2i(22,26),"Maria":Vector2i(21,30),"Sara":Vector2i(27,30)}[who]
 	for r in 12:
@@ -85,11 +127,14 @@ func part(x,y,z,w,h,d,c):
 	if y>=1.79 and who!="Marck":
 		if y==1.87 and who!="Lia": return
 		c={"Lia":"513998","Maria":"f9d68d","Sara":"60799c"}[who]
-	game.box(self,Vector3(x,y,z),Vector3(w,h,d),c)
+	var parent=model
+	if absf(x)==.15 or absf(x)==.38:
+		parent=limbs[(2 if x>0 else 0)+(1 if y>.5 else 0)]
+	game.box(parent,Vector3(x,y,z)- (parent.position if parent!=model else Vector3.ZERO),Vector3(w,h,d),c)
 
 func update_range():
 	var diff = game.player.position-position
-	rotation.y = atan2(diff.x,diff.z)
+	if diff.length()<3 and !game.cycle.dark: facing=atan2(diff.x,diff.z)
 	marker.visible = diff.length()<12
 	nearby = diff.length()<=3.9 and game.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(game.cam.global_position,position+Vector3.UP*1.5,1,[game.player.get_rid()])).is_empty()

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PREVIOUS=[
+	["0.7.0","Planeje e proteja sua vila","Posicionamento pelo mapa aéreo, várias construções, abrigos noturnos, ataques e reparos. Histórico de versões no menu."],
 	["0.6.0","Combate e evolução","Baú inicial com três equipamentos.\n\nFicha de personagem, experiência, atributos e pontos por nível.\n\nAnimações de ataque, dano e recuo das sombras."],
 	["0.5.1","Casas mobiliadas","Portas, camas, iluminação e fabricação de itens de abrigo pela mochila."],
 	["0.5.0","Campanhas e lojas","Mundos independentes, lista de campanhas e lojas de Marck e Maria."],

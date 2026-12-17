@@ -383,9 +383,6 @@ func _draw():
 		label_at(game.pack.profile.SWAP.get_center()+Vector2(0,7),c.NAMES[c.stats.gear]+"  ↻",19,MINT,true)
 	panel(game.pack.OPEN,INK)
 	label_at(game.pack.OPEN.get_center()+Vector2(0,7),"Mochila  •  I / View",20,MINT,true)
-	if game.bonds.remaining>0:
-		panel(Rect2(s.x*.5-440,150,880,50),INK)
-		label_at(Vector2(s.x*.5,183),game.bonds.caption,19,MINT,true)
 	if game.shelter.focus or game.speaker!=null:
 		panel(chat.prompt,INK)
 		label_at(chat.prompt.get_center()+Vector2(0,8),(game.shelter.prompt() if game.shelter.focus else "Falar com "+game.speaker.who)+"   •   Y / F",22,MINT,true)

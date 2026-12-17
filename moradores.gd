@@ -7,12 +7,19 @@ var homes={}
 var routes={}
 var indoors={}
 var retry=0.0
+var stroll={}
+var wait={}
+var opened={}
+var seats={}
+var previous={}
 
 func _ready():
 	game=get_parent()
 
 func register(person):
 	posts[person.who]=person.position
+	previous[person.who]=person.position
+	wait[person.who]=2.0+posts.size()*.8
 	if !game.village.data.health.has(person.who): game.village.data.health[person.who]=100
 
 func safe(person):
@@ -23,6 +30,7 @@ func unprotected():
 
 func move_out(person):
 	var name_id=person.who
+	seats.erase(name_id)
 	indoors.erase(name_id)
 	routes.erase(name_id)
 	homes.erase(name_id)
@@ -35,7 +43,43 @@ func evacuate(id):
 		if homes.get(person.who)==id: move_out(person)
 	retry=0
 
+func wander(person,dt):
+	var key=person.who
+	if game.speaker==person or person.impact>0: return
+	if !stroll.has(key):
+		wait[key]-=dt
+		if wait[key]>0: return
+		wait[key]=randf_range(2.0,4.5)
+		var offsets=[Vector3i.LEFT,Vector3i.RIGHT,Vector3i.BACK,Vector3i.FORWARD]
+		offsets.shuffle()
+		for offset in offsets:
+			var dest=Vector3i(person.position.floor())+offset
+			if Vector3(dest).distance_to(posts[key]-.5*Vector3(1,0,1))>3: continue
+			if !clear_cell(dest) or game.guide_cell(dest): continue
+			if (Vector3(dest)+Vector3(.5,0,.5)).distance_to(game.player.position)<1.25: continue
+			if stroll.values().has(Vector3(dest)+Vector3(.5,0,.5)): continue
+			stroll[key]=Vector3(dest)+Vector3(.5,0,.5)
+			break
+	if stroll.has(key):
+		var dest=stroll[key]
+		if clear_cell(Vector3i(dest.floor())): person.position=person.position.move_toward(dest,dt*1.3)
+		else: stroll.erase(key)
+		if person.position.is_equal_approx(dest): stroll.erase(key)
+
+func clear_cell(q):
+	var blocks=game.world.blocks
+	return blocks.has(q+Vector3i.DOWN) and !blocks.has(q) and !blocks.has(q+Vector3i.UP) and !game.shelter.occupied.has(q)
+
 func tick(dt):
+	for person in game.people:
+		person.animate(dt,person.position-previous[person.who])
+		previous[person.who]=person.position
+	for id in opened.keys():
+		opened[id]-=dt
+		var door=game.shelter.doors[id]
+		if opened[id]<=0 and game.player.position.distance_to(door.get_meta("center"))>1.6:
+			door.rotation.y=door.get_meta("angle")-(PI/2 if game.shelter.data.open.get(id,false) else 0)
+			opened.erase(id)
 	var town=game.village
 	if !game.cycle.dark:
 		for person in game.people:
@@ -44,6 +88,7 @@ func tick(dt):
 				person.marker.text=person.who
 	if night!=game.cycle.dark:
 		night=game.cycle.dark
+		stroll.clear()
 		retry=0
 		if !night:
 			for person in game.people:
@@ -53,7 +98,9 @@ func tick(dt):
 	if !town.soldiers.is_empty():
 		var on_duty=!night or !town.count_active("Quartel")
 		for unit in town.soldiers: unit.visible=on_duty
-	if !night: return
+	if !night:
+		for person in game.people: wander(person,dt)
+		return
 	retry-=dt
 	if retry<=0:
 		retry=8
@@ -63,18 +110,26 @@ func tick(dt):
 		if !routes.has(key) or town.data.health[key]<=0: continue
 		var path=routes[key]
 		if path.is_empty():
-			person.position=Vector3(town.data.lots[homes[key]])+Vector3(.5,0,.5)
+			person.facing=PI
 			indoors[key]=true
 			routes.erase(key)
 			person.nearby=false
 			person.body.collision_layer=0
-			person.hide()
+			person.marker.visible=false
 			continue
 		var dest=path.front()
 		var next=Vector3i(dest.floor())
-		if game.world.blocks.has(next) or game.world.blocks.has(next+Vector3i.UP) or !game.world.blocks.has(next+Vector3i.DOWN):
+		var id=homes[key]
+		var base=town.data.lots[id]
+		if game.village.reserved.has(next) and abs(next.x-base.x)<=1 and next.z>=base.z and next.z<=base.z+2:
+			var door=game.shelter.doors[id]
+			door.rotation.y=door.get_meta("angle")-PI/2
+			opened[id]=.85
+		elif !clear_cell(next):
 			routes.erase(key)
 			homes.erase(key)
+			seats.erase(key)
+			retry=0
 			continue
 		person.position=person.position.move_toward(dest,dt*3.2)
 		if person.position.is_equal_approx(dest): path.pop_front()
@@ -90,8 +145,18 @@ func assign():
 		for id in slots:
 			if slots[id]<=0: continue
 			var base=game.village.data.lots[id]
-			var path=route(person.position,base+Vector3i(0,0,2))
+			var path=route(person.position,base+Vector3i(0,0,3))
 			if path.is_empty(): continue
+			var seat=0
+			for key in homes:
+				if homes[key]==id and seats[key]==0: seat=1
+			seats[person.who]=seat
+			var center=Vector3(base)+Vector3(.5,0,.5)
+			var side=path.back().x-center.x
+			if absf(side)>.1: path.append(center+Vector3(side,0,2))
+			path.append(center+Vector3(0,0,2))
+			path.append(center+Vector3(0,0,.75))
+			path.append(center+(Vector3(-.28,0,-.94) if seat==0 else Vector3(.98,0,.25)))
 			homes[person.who]=id
 			routes[person.who]=path
 			slots[id]-=1
@@ -103,10 +168,10 @@ func route(origin,goal):
 	var queue=[start]
 	var prev={start:start}
 	var i=0
-	while i<queue.size() and i<2500:
+	while i<queue.size() and i<4096:
 		var p=queue[i]
 		i+=1
-		if p.x==goal.x and p.z==goal.z and abs(p.y-goal.y)<=1:
+		if abs(p.x-goal.x)<=1 and p.z==goal.z and abs(p.y-goal.y)<=1:
 			var path=[]
 			while p!=start:
 				path.push_front(Vector3(p)+Vector3(.5,0,.5))
@@ -120,7 +185,7 @@ func route(origin,goal):
 				if !game.world.blocks.has(q+Vector3i.DOWN): continue
 				if game.world.blocks.has(q) or game.world.blocks.has(q+Vector3i.UP): continue
 				if game.shelter.occupied.has(q): continue
-				if game.village.reserved.has(q) and (q.x!=goal.x or q.z!=goal.z): continue
+				if game.village.reserved.has(q): continue
 				prev[q]=p
 				queue.append(q)
 				break
@@ -128,6 +193,7 @@ func route(origin,goal):
 
 func hurt(person,amount):
 	var key=person.who
+	person.react()
 	var hp=maxi(0,game.village.data.health[key]-amount)
 	game.village.data.health[key]=hp
 	person.marker.text=key+" • "+(str(hp)+" PV" if hp else "Ferido")

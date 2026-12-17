@@ -15,7 +15,7 @@ func activate(g):
 	if i>=4:
 		g.combat.spend(i-4)
 	elif i==0 or g.combat.stats.loot:
-		g.combat.equip(i)
+		g.combat.equip(0 if i==g.combat.stats.gear else i)
 		g.pack.toggle(g)
 
 func handle(g,e):
@@ -66,7 +66,7 @@ func draw(h):
 			h.panel(Rect2(p+Vector2(14,14),Vector2(7,45)),Color(c.COLORS[i]))
 			h.label_at(p+Vector2(34,32),c.NAMES[i],22)
 			h.label_at(p+Vector2(34,56),DESC[i]+("   •   %d dano"%c.power(i) if i else ""),17,h.MINT)
-			h.label_at(p+Vector2(393,44),"No baú" if locked else ("Equipado" if s.gear==i else "Equipar"),18,h.GOLD,true)
+			h.label_at(p+Vector2(393,44),"No baú" if locked else (("Retirar" if i else "Em uso") if s.gear==i else "Equipar"),18,h.GOLD,true)
 		else:
 			var a=i-4
 			h.label_at(p+Vector2(20,45),ATTR[a]+"   %d"%s.skills[a],22)
