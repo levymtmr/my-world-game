@@ -4,7 +4,7 @@ var who = "Lia"
 const ROLES = {"Lia":"Orácula","Marck":"Construtor","Maria":"Mercadora","Sara":"Capitã"}
 const HELLO = {
 	"Lia":"Sou Lia, orácula e estudiosa de Âmbar. Somos os dois primeiros. Funde uma vila e pergunte como receber a família de Marck.",
-	"Marck":"Sou Marck, o construtor. Diga catálogo ou peça uma casa, serraria, mercado ou quartel. Trabalho com troncos e pedras.",
+	"Marck":"Sou Marck, o construtor. Diga catálogo para ver as oito obras. Na segunda página há cozinha, cabana de caça, enfermaria e oficina. Trabalho com troncos e pedras.",
 	"Maria":"Bem-vindo! Sou Maria, esposa de Marck e mãe de Sara. Quando tivermos um mercado, farei trocas com você.",
 	"Sara":"Sou Sara, filha de Marck e Maria. Já sou adulta e coordeno a guarda. Quer saber como recrutar?"
 }
@@ -303,8 +303,14 @@ func respond(raw):
 		return "Estudo a história de Âmbar. Posso explicar os povos, construções, recursos, atributos, missões e a guarda. Sobre o que quer aprender?"
 	if mentions(t,"recursos|inventario|materiais"):
 		return "Na mochila há %d troncos, %d pedras, %d âmbares e %d frutos. Extraia troncos das árvores e pedra abaixo da terra."%[game.bag[3],game.bag[2],game.bag[5],game.bag[6]]
+	if mentions(t,"oficina|pesquisa|pesquisar|conservas|corte preciso"):
+		return "Peça uma oficina a Marck. Em Vila, abra Equipe e escolha Oficina. Cada pesquisa leva 60 segundos de trabalho. Corte preciso dobra as tábuas por tronco. Conservas rende três refeições por carne."
+	if mentions(t,"enfermaria|socorro"):
+		return "À noite, a enfermaria gasta uma refeição para levantar um morador caído com 50 PV. Leva 12 segundos com uma enfermaria ativa."
+	if mentions(t,"cabana|cabana de caca"):
+		return "Uma cabana de caça ativa dobra a carne por coelho. O bônus não se acumula. Escolha Caça em Vila, na tela Equipe."
 	if mentions(t,"trabalho|trabalhar|delegar|tarefas|cacador|caca|cozinhar|tabuas|melhorar"):
-		return "Abra Vila e escolha Equipe. Designe alguém para caçar e outra pessoa para cozinhar. Na serraria, cada tronco rende uma tábua. Com três tábuas, selecione uma obra intacta no mapa para reforçá-la."
+		return "Abra Vila e escolha Equipe. Designe alguém para caçar e outra pessoa para cozinhar. Na serraria, troncos viram tábuas. Com três tábuas, selecione uma obra intacta no mapa para reforçá-la."
 	var building = game.village.identify(t)
 	if building!="" and !mentions(t,"fundar|chamada|chamado"):
 		if game.village.data.lots.has(building): return game.village.location(building)+" "+game.village.CATALOG[building][2]+"."

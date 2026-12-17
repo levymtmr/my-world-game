@@ -1,7 +1,7 @@
-## Liderança e produção
+## Uma noite no vale
 
-Abra Vila e toque em Equipe para delegar tarefas. A caça traz carne. Construa uma cozinha com Marck para preparar refeições.
+Ao dormir, a câmera se deita e você acompanha a passagem da noite até as 6h.
 
-Designe alguém à serraria e use 3 tábuas para reforçar uma obra intacta no mapa.
+Na segunda página de Marck, a cabana de caça dobra a carne e a enfermaria usa refeições para socorrer moradores caídos.
 
-Nova música instrumental com controle no menu. Ao morrer, escolha quando voltar ao vale com seus itens e experiência.
+Construa a oficina e designe um pesquisador em Vila → Equipe. Corte preciso e Conservas melhoram a serraria e a cozinha.

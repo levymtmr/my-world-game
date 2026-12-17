@@ -1,7 +1,7 @@
 extends Node3D
 
-const ROLES=["Livre","Caça","Serraria","Cozinha"]
-const PERIOD=[0,24,12,18]
+const ROLES=["Livre","Caça","Serraria","Cozinha","Oficina"]
+const PERIOD=[0,24,12,18,60]
 var game
 var town
 var data
@@ -67,6 +67,9 @@ func reset(key):
 	status.erase(key)
 
 func assign(key,job):
+	if job==4 and data.tech>=2:
+		note="Todas as pesquisas foram concluídas."
+		return
 	if job>=2 and !town.count_active(ROLES[job]):
 		note="Peça a Marck uma obra ativa • "+ROLES[job]
 		return
@@ -143,25 +146,40 @@ func work(person,dt):
 	var offset=(dest.position if job==1 else Vector3(data.lots[dest]))-person.position
 	person.facing=atan2(offset.x,offset.z)
 	person.limbs[1].rotation.x=-.85+.45*sin(game.time*5)
+	if job==4:
+		data.study+=dt
+		status[key]="Pesquisa %d%%"%int(data.study*100/60)
+		if data.study>=60:
+			data.tech+=1
+			data.study=0.0
+			game.tell("Pesquisa • "+("Corte preciso • 2 tábuas por tronco" if data.tech==1 else "Conservas • 3 refeições por carne"))
+			if data.tech==2:
+				for worker in data.jobs.keys():
+					if data.jobs[worker]==4: assign(worker,0)
+			game.save()
+		return true
 	data.work[key]=data.work.get(key,0.0)+dt
 	status[key]="%d%%"%int(100*data.work[key]/PERIOD[job])
 	if data.work[key]>=PERIOD[job]:
 		data.work[key]=0.0
+		var meat=2 if town.count_active("Cabana") else 1
+		var boards=2 if data.tech>=1 else 1
+		var meals=3 if data.tech>=2 else 2
 		match job:
 			1:
 				remove_animal(dest)
-				data.meat+=1
+				data.meat+=meat
 			2:
 				data.logs-=1
-				data.boards+=1
+				data.boards+=boards
 			3:
 				data.meat-=1
-				data.meals+=2
-		game.tell(key+" • "+["","Carne +1","Tábua +1","Refeições +2"][job])
+				data.meals+=meals
+		game.tell(key+" • "+["","Carne +%d"%meat,"Tábuas +%d"%boards,"Refeições +%d"%meals][job])
 	return true
 
 func card(i,j):
-	return Rect2(244+j*187,155+i*77,176,64)
+	return Rect2(232+j*152,155+i*77,143,64)
 
 const BACK=Rect2(799,23,181,54)
 
@@ -176,7 +194,7 @@ func handle(e):
 		var p=e.position-(game.hud.s-Vector2(1020,610))*.5
 		if BACK.has_point(p): opened=false
 		for i in game.people.size():
-			for j in 4:
+			for j in ROLES.size():
 				if card(i,j).has_point(p):
 					row=i
 					column=j
@@ -188,8 +206,8 @@ func handle(e):
 	elif e is InputEventJoypadButton and e.pressed: b=e.button_index
 	else: return
 	if k==KEY_ESCAPE or b==JOY_BUTTON_B: opened=false
-	elif k==KEY_LEFT or b==JOY_BUTTON_DPAD_LEFT: column=posmod(column-1,4)
-	elif k==KEY_RIGHT or b==JOY_BUTTON_DPAD_RIGHT: column=(column+1)%4
+	elif k==KEY_LEFT or b==JOY_BUTTON_DPAD_LEFT: column=posmod(column-1,ROLES.size())
+	elif k==KEY_RIGHT or b==JOY_BUTTON_DPAD_RIGHT: column=(column+1)%ROLES.size()
 	elif k==KEY_UP or b==JOY_BUTTON_DPAD_UP: row=posmod(row-1,game.people.size())
 	elif k==KEY_DOWN or b==JOY_BUTTON_DPAD_DOWN: row=(row+1)%game.people.size()
 	elif k==KEY_ENTER or b==JOY_BUTTON_A: assign(game.people[row].who,column)
@@ -208,13 +226,14 @@ func draw(h):
 		h.label_at(Vector2(34,182+i*77),key,23)
 		var info="Descanso" if game.cycle.dark else status.get(key,"Livre" if !data.jobs.get(key,0) else "Designado")
 		h.label_at(Vector2(34,207+i*77),info,16,h.MINT)
-		for j in 4:
+		for j in ROLES.size():
 			var r=card(i,j)
 			var active=data.jobs.get(key,0)==j
 			h.panel(r,h.GOLD if row==i and column==j else Color("294656"),10)
 			h.panel(r.grow(-3),h.MINT if active else Color("193747"),8)
 			h.label_at(r.get_center()+Vector2(0,7),ROLES[j],20,h.INK if active else Color.WHITE,true)
-	h.label_at(Vector2(34,489),"Caça traz carne. Na cozinha, 1 carne rende 2 refeições. A serraria refina 1 tronco em 1 tábua.",19)
-	h.label_at(Vector2(34,528),"Com 3 tábuas, selecione uma obra intacta no mapa para reforçá-la em 100 PV.",19,h.MINT)
+	h.label_at(Vector2(34,489),"Por ciclo    •    Carne  +%d    •    Tábuas  +%d    •    Refeições  +%d"%[2 if town.count_active("Cabana") else 1,2 if data.tech>=1 else 1,3 if data.tech>=2 else 2],19)
+	var study=["Corte preciso • 2 tábuas por tronco","Conservas • 3 refeições por carne","Corte preciso e Conservas concluídos"][data.tech]
+	h.label_at(Vector2(34,528),"Oficina   •   "+study+("   (%d / 60 s)"%int(data.study) if data.tech<2 else ""),19,h.MINT)
 	h.label_at(Vector2(34,576),note if note else "Toque na função ou use o direcional e A. O trabalho pausa à noite.",19,h.GOLD)
 	h.draw_set_transform(Vector2.ZERO)

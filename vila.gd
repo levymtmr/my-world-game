@@ -5,13 +5,16 @@ const CATALOG = {
 	"Serraria":[6,2,"Produz 1 tronco por minuto ativo","267e75"],
 	"Mercado":[5,3,"Maria troca 1 pedra por 2 frutos","eaac35"],
 	"Quartel":[6,5,"Permite recrutar pela orácula Lia","5064a2"],
-	"Cozinha":[5,4,"Transforma carne em refeições","bd5936"]
+	"Cozinha":[5,4,"Transforma carne em refeições","bd5936"],
+	"Cabana":[5,2,"Cada caça rende 2 carnes","79513b"],
+	"Enfermaria":[6,4,"1 refeição socorre 1 morador caído","369797"],
+	"Oficina":[7,5,"Pesquisa melhorias de produção","63589c"]
 }
 const MAX_LIFE=200
 var problem=""
 var labels={}
 var game
-var data = {"jobs":{},"work":{},"boards":0,"meat":0,"meals":0,"levels":{},"life":{},"health":{},"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
+var data = {"tech":0,"study":0.0,"aid":0.0,"jobs":{},"work":{},"boards":0,"meat":0,"meals":0,"levels":{},"life":{},"health":{},"family":false,"lots":{}, "logs":0, "clock":0.0, "guards":0, "chats":{}}
 var reserved = {}
 var soldiers = []
 var offer = ""
@@ -22,7 +25,26 @@ func setup(g):
 		build(title,data.lots[title])
 	for i in data.guards: soldier(i)
 
+func treat(dt):
+	if !game.cycle.dark or data.meals<=0 or !data.health.values().has(0):
+		data.aid=0.0
+		return
+	var clinics=count_active("Enfermaria")
+	if !clinics: return
+	data.aid+=dt*clinics
+	if data.aid<12: return
+	for person in game.people:
+		if data.health[person.who]>0: continue
+		data.meals-=1
+		data.aid=0.0
+		data.health[person.who]=50
+		person.marker.text=person.who+" • 50 PV"
+		game.residents.retry=0
+		game.tell("Enfermaria • "+person.who+" voltou com 50 PV")
+		return
+
 func tick(dt):
+	treat(dt)
 	var mills=count_active("Serraria")
 	if mills==0 or data.logs>=10*mills: return
 	data.clock+=dt
@@ -234,6 +256,27 @@ func build(id,base):
 		piece(root,Vector3(0,.48,1.35),Vector3(3.2,.96,.7),wood)
 		for i in 7:
 			piece(root,Vector3((i-3)*.42,1.12,1.35),Vector3.ONE*.32,["f34a39","9cc94c","ffb747"][i%3],false)
+	if title=="Enfermaria":
+		for side in [-1,1]:
+			piece(root,Vector3(side, .34,0),Vector3(.88,.68,2.4),"986844")
+			piece(root,Vector3(side,.74,0),Vector3(.93,.15,2.4),"f2f1ce")
+			piece(root,Vector3(side,.86,-.78),Vector3(.84,.16,.47),"fffbe8")
+		piece(root,Vector3(0,1.45,-1.56),Vector3(3.3,2.8,.18),"f2e9b5")
+		for shape in [Vector3(.28,1,.1),Vector3(1,.28,.1)]: piece(root,Vector3(0,1.68,-1.42),shape,roof,false)
+	if title=="Cabana":
+		for i in 5: piece(root,Vector3(0,.24+.49*i,-1.6),Vector3(3.4,.46,.28),wood)
+		for side in [-1,1]:
+			piece(root,Vector3(side, .53,.65),Vector3(.9,1.06,.86),"bd8444")
+			for y in [.2,.82]: piece(root,Vector3(side,y,.65),Vector3(.95,.12,.92),wood)
+		piece(root,Vector3(0,1.65,-1.4),Vector3(.58,.55,.19),"f4d4ac",false)
+		for side in [-1,1]: piece(root,Vector3(side*.18,2.1,-1.4),Vector3(.14,.5,.16),"f4d4ac",false)
+	if title=="Oficina":
+		piece(root,Vector3(0,.55,.6),Vector3(2.7,1.1,.95),wood)
+		piece(root,Vector3(0,1.13,.6),Vector3(1.5,.05,.8),"ffe4a0",false)
+		for i in 4:
+			piece(root,Vector3(0,.22+i*.64,-1.28),Vector3(3,.12,.42),wood)
+			for j in 7:
+				piece(root,Vector3(-1.22+j*.4,.51+i*.64,-1.28),Vector3(.31,.46,.33),["2a8782","9e4644","d79842"][(i+j)%3],false)
 	if title=="Cozinha":
 		piece(root,Vector3(-1,1,-1),Vector3(1,2,1),"6e5652")
 		piece(root,Vector3(-1,3,-1),Vector3(.6,2.6,.6),"8f6754")

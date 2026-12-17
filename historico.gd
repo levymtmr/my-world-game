@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PREVIOUS=[
+	["0.9.0","Liderança e produção","Equipe da vila, caça, cozinha, reforço de construções, música ambiente e animação de morte."],
 	["0.8.0","Vida na vila e nova mochila","Moradores em movimento, coletas por proximidade, inventário em grade e retrato com o equipamento em uso."],
 	["0.7.0","Planeje e proteja sua vila","Posicionamento pelo mapa aéreo, várias construções, abrigos noturnos, ataques e reparos. Histórico de versões no menu."],
 	["0.6.0","Combate e evolução","Baú inicial com três equipamentos.\n\nFicha de personagem, experiência, atributos e pontos por nível.\n\nAnimações de ataque, dano e recuo das sombras."],

@@ -135,11 +135,8 @@ func use():
 		if !game.cycle.dark:
 			game.tell("Você pode dormir das 19h às 5h.")
 			return
-		var h=fmod(game.time*24/300.0+8,24)
-		game.time+=fposmod(6-h,24)*300/24
-		game.cycle.tick(0)
-		game.hp=minf(game.combat.max_hp(),game.hp+30)
-		game.tell("Você descansou até as 6h.")
+		game.sleeping.begin(game,focus)
+		return
 	else:
 		var id=focus.get_meta("id")
 		var open=!data.open.get(id,false)

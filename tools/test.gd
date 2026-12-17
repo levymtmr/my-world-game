@@ -185,6 +185,19 @@ func run():
 					await RenderingServer.frame_post_draw
 					await RenderingServer.frame_post_draw
 					root.get_texture().get_image().save_png("res://dist/marck.png")
+				if i==0:
+					touch.position=chat.position+chat.shop.PAGE.get_center()
+					game._input(touch)
+					assert(chat.shop.selected==4)
+					if render:
+						await RenderingServer.frame_post_draw
+						await RenderingServer.frame_post_draw
+						root.get_texture().get_image().save_png("res://dist/obras.png")
+					var shoulder=InputEventJoypadButton.new()
+					shoulder.button_index=JOY_BUTTON_LEFT_SHOULDER
+					shoulder.pressed=true
+					game._input(shoulder)
+					assert(chat.shop.selected==0)
 				touch.position=chat.position+chat.shop.card(i%4).get_center()
 				game._input(touch)
 				touch.position=chat.position+chat.shop.BUY.get_center()
@@ -369,8 +382,19 @@ func run():
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://dist/cama.png")
+	var camera_before=game.cam.transform
+	game.hp=55
 	game._input(talk)
-	assert(!game.cycle.dark)
+	assert(game.sleeping.active and game.cycle.dark)
+	game._input(talk)
+	game.sleeping.tick(game,1.5)
+	assert(!game.cam.transform.is_equal_approx(camera_before))
+	if render:
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://dist/sono.png")
+	game.sleeping.tick(game,2.2)
+	assert(!game.sleeping.active and game.cam.transform.is_equal_approx(camera_before))
+	assert(game.hp==85 and !game.cycle.dark and game.cycle.clock_text.contains("06:00"))
 	game.player.position=game.SPAWN
 	game.player.rotation=Vector3.ZERO
 	game.cam.rotation.x=-.72
@@ -622,6 +646,45 @@ func run():
 	assert(!town.improve("Casa"))
 	var loaded=restored.Campaigns.read(1).town
 	assert(loaded.jobs==town.data.jobs and loaded.levels.Casa==1 and loaded.meals==meals-1)
+	restored.bag[3]=40
+	restored.bag[2]=40
+	for kind in ["Oficina","Enfermaria","Cabana"]:
+		var plot=town.find_lot()
+		assert(town.purchase(kind,plot)==kind)
+	staff.assign("Maria",0)
+	var meat_before=town.data.meat
+	for n in 1200:
+		staff.tick(.05)
+		ai.tick(.05)
+		if town.data.meat>meat_before: break
+	assert(town.data.meat==meat_before+2)
+	staff.assign("Maria",3)
+	staff.assign("Lia",4)
+	for n in 450: ai.tick(.05)
+	assert(town.data.study>0 and town.data.tech==0)
+	town.damage("Oficina",200)
+	var research=town.data.study
+	for n in 50: ai.tick(.05)
+	assert(town.data.study==research)
+	restored.save()
+	assert(restored.Campaigns.read(1).town.study==research)
+	assert(town.repair("Oficina"))
+	for n in 2500: ai.tick(.05)
+	assert(town.data.tech==2 and town.data.jobs.Lia==0)
+	town.data.logs=1
+	town.data.boards=0
+	town.data.meat=1
+	town.data.meals=0
+	staff.assign("Sara",0)
+	for n in 400: ai.tick(.05)
+	assert(town.data.boards==2 and town.data.meals==3)
+	restored.cycle.dark=true
+	town.data.health.Sara=0
+	town.treat(11)
+	assert(town.data.health.Sara==0)
+	town.treat(1)
+	assert(town.data.health.Sara==50 and town.data.meals==2)
+	restored.cycle.dark=false
 	restored.hp=0
 	await physics_frame
 	await physics_frame

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PAGE=Rect2(514,21,319,58)
 const CHAT = Rect2(32,512,222,62)
 const BUY = Rect2(594,512,374,62)
 const CLOSE = Rect2(856,21,112,58)
@@ -40,8 +41,12 @@ func cancel(c):
 		note="Compra cancelada. Nenhum material foi gasto."
 	else: c.close()
 
+func flip():
+	selected=(selected+4)%8
+	note=""
+
 func card(i):
-	return Rect2(32+(i%2)*474,109+floori(i/2.0)*111,462,104)
+	return Rect2(32+(i%2)*474,118+floori((i%4)/2.0)*156,462,144)
 
 func action(g):
 	var title=offers[selected]
@@ -73,13 +78,14 @@ func handle(c,e):
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==1:
 		var p=e.position-c.position
 		if CLOSE.has_point(p): c.close()
+		elif offers.size()>4 and PAGE.has_point(p): flip()
 		elif CHAT.has_point(p):
 			if confirming: cancel(c)
 			else: chat(c)
 		elif BUY.has_point(p): buy(c)
 		elif offers.size()>1 and Rect2(270,512,300,62).has_point(p): collect(c)
 		elif !confirming:
-			for i in offers.size():
+			for i in range(selected/4*4,mini(offers.size(),selected/4*4+4)):
 				if card(i).has_point(p):
 					selected=i
 					note=""
@@ -92,7 +98,8 @@ func handle(c,e):
 	if key==KEY_ESCAPE or btn in [JOY_BUTTON_B,JOY_BUTTON_START]: cancel(c)
 	elif key==KEY_ENTER or btn==JOY_BUTTON_A: buy(c)
 	elif !confirming:
-		if offers.size()>1 and (key==KEY_R or btn==JOY_BUTTON_Y): collect(c)
+		if offers.size()>4 and (key==KEY_TAB or btn in [JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER]): flip()
+		elif offers.size()>1 and (key==KEY_R or btn==JOY_BUTTON_Y): collect(c)
 		elif key==KEY_C or btn==JOY_BUTTON_X: chat(c)
 		elif offers.size()>1:
 			if key in [KEY_LEFT,KEY_RIGHT] or btn in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]: selected=posmod(selected+(-1 if key==KEY_LEFT or btn==JOY_BUTTON_DPAD_LEFT else 1),offers.size())
@@ -124,7 +131,8 @@ func draw(c):
 	c.text_at(Vector2(32,55),"Oficina de Marck" if offers.size()>1 else "Mercado de Maria",33,h.MINT,false)
 	c.text_at(Vector2(32,94),"Na mochila     %d troncos     •     %d pedras     •     %d frutos"%[g.bag[3],g.bag[2],g.bag[6]],19,Color.WHITE,false)
 	button(c,CLOSE,"Fechar",SLATE)
-	for i in offers.size():
+	if offers.size()>4: button(c,PAGE,"Obras  %d / 2   •   Trocar  RB"%(1+selected/4),SLATE)
+	for i in range(selected/4*4,mini(offers.size(),selected/4*4+4)):
 		var title=offers[i]
 		var r=card(i)
 		c.hud_panel(r,h.GOLD if selected==i else SLATE)
@@ -134,16 +142,19 @@ func draw(c):
 		var cost="1 pedra"
 		if title!="Frutos":
 			var spec=g.village.CATALOG[title]
-			building(c,title,p+Vector2(59,52))
+			building(c,title,p+Vector2(59,72))
+			if title=="Enfermaria":
+				for size in [Vector2(6,22),Vector2(22,6)]: c.draw_rect(Rect2(p+Vector2(59,68)-size*.5,size),h.MINT)
+			if title=="Oficina": c.draw_circle(p+Vector2(59,70),10,h.GOLD)
 			desc=spec[2]
 			cost="%d troncos   +   %d pedras"%[spec[0],spec[1]]
 			if g.village.data.lots.has(title): cost+="   •   %d ativas"%g.village.count_active(title)
 		else:
-			c.draw_circle(p+Vector2(60,58),28,Color("f56551"))
-			c.draw_rect(Rect2(p+Vector2(59,18),Vector2(22,13)),h.MINT)
-		c.text_at(p+Vector2(113,31),title,25,Color.WHITE,false)
-		c.text_at(p+Vector2(113,59),desc,17,Color("d9ebf3"),false)
-		c.text_at(p+Vector2(113,88),cost,20,h.GOLD,false)
+			c.draw_circle(p+Vector2(60,78),28,Color("f56551"))
+			c.draw_rect(Rect2(p+Vector2(59,38),Vector2(22,13)),h.MINT)
+		c.text_at(p+Vector2(113,41),"Cabana de caça" if title=="Cabana" else title,25,Color.WHITE,false)
+		c.text_at(p+Vector2(113,76),desc,17,Color("d9ebf3"),false)
+		c.text_at(p+Vector2(113,115),cost,20,h.GOLD,false)
 	if offers.size()==1:
 		c.text_at(Vector2(40,325),"Cada troca usa uma pedra disponível. Os itens reservados ficam protegidos.",20,Color.WHITE,false)
 		if !g.village.count_active("Mercado"): c.text_at(Vector2(40,371),"Peça a Marck para construir o mercado primeiro.",20,h.GOLD,false)

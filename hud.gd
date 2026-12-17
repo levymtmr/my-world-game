@@ -363,6 +363,9 @@ func _draw():
 	if !game.playing:
 		draw_menu()
 		return
+	if game.sleeping.active:
+		game.sleeping.draw(self)
+		return
 	if game.death_time>0:
 		var t=smoothstep(0,1.4,game.death_time)
 		draw_rect(Rect2(Vector2.ZERO,s),Color(.12,.025,.05,.22+.66*t))

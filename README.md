@@ -118,3 +118,17 @@ Depois de fundar a vila, abra Vila (← ou M) e Equipe (RB ou T). Toque numa fun
 Os tempos começam no local de trabalho. Uma cozinha custa 5 troncos e 4 pedras na oficina de Marck. A cada três minutos a vila consome uma refeição coletiva antes de usar frutos. Ela restaura até 40 pontos de alimentação do líder e 20 PV dos moradores conscientes. Selecione uma construção intacta no mapa e use 3 tábuas para passar de 200 a 300 PV uma vez.
 
 No menu, toque em Música ou use X no controle ou M no teclado. A preferência fica salva no aparelho. A trilha e a vinheta de morte podem ser geradas novamente com `python3 tools/trilha.py`. Após a queda, volte pelo botão na tela, A ou Enter. Itens e experiência são mantidos.
+
+## Sono e pesquisas • 0.10.0
+
+Ao dormir, a câmera se deita e o relógio avança até as 6h em 3,6 segundos. O descanso recupera até 30 PV. Abrir o menu do sistema durante a transição conclui o descanso.
+
+Toque em Trocar na loja de Marck, use LB ou RB no controle ou Tab no teclado. Na segunda página estão a cozinha e três novas obras.
+
+| Obra | Troncos | Pedras | Função |
+|---|---|---|---|
+| Cabana de caça | 5 | 2 | Dobra a carne por coelho enquanto houver uma cabana ativa. O bônus não se acumula. |
+| Enfermaria | 6 | 4 | À noite, cada 12 segundos de trabalho consomem uma refeição para levantar um morador caído com 50 PV. Enfermarias somam o tempo de atendimento. |
+| Oficina | 7 | 5 | Cada oficina ativa com pesquisador contribui para a pesquisa da vila. |
+
+Em Vila → Equipe atribua Oficina a um morador. Após 60 segundos de pesquisa, Corte preciso rende duas tábuas por tronco. Com outros 60 segundos, Conservas rende três refeições por carne. As descobertas são permanentes na campanha. Os pesquisadores são liberados ao concluir as duas etapas.

@@ -53,6 +53,7 @@ var swing = 0.0
 var device = 0
 var music=AudioStreamPlayer.new()
 var settings=ConfigFile.new()
+var sleeping=preload("res://sono.gd").new()
 var death_time=0.0
 var sound = AudioStreamPlayer.new()
 
@@ -237,6 +238,7 @@ func clear_actions():
 	hud.reset()
 
 func menu(open):
+	if open and sleeping.active: sleeping.finish(self)
 	if plan.active: plan.close()
 	var was_playing=playing
 	hud.chat.close()
@@ -348,7 +350,7 @@ func stick(axis):
 	return v.normalized()*clampf((v.length()-.18)/.82,0,1)
 
 func _input(e):
-	if switching: return
+	if switching or sleeping.active: return
 	if playing and death_time>0:
 		if death_time>=1.4 and ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and hud.revive_button().has_point(e.position) or e is InputEventKey and e.pressed and e.keycode==KEY_ENTER or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_A): revive()
 		return
@@ -428,6 +430,9 @@ func _input(e):
 
 func _physics_process(dt):
 	if !playing or hud.chat.visible or pack.active or plan.active: return
+	if sleeping.active:
+		sleeping.tick(self,dt)
+		return
 	if death_time>0:
 		death_time+=dt
 		var t=smoothstep(0,1.15,death_time)
