@@ -1,8 +1,8 @@
 extends RefCounted
 
-const OPEN=Rect2(62,207,214,59)
+const OPEN=Rect2(54,22,278,76)
 const TAB=Rect2(402,26,174,54)
-const SWAP=Rect2(62,276,214,55)
+const SWAP=Rect2(434,22,82,76)
 const ATTR=["Vitalidade","Força","Destreza","Magia"]
 const BONUS=["+15 vida","+5 espada","+4 arco","+7 fogo"]
 const DESC=["Mineração","Corte em arco","Flechas infinitas","Bola de fogo"]
@@ -59,18 +59,19 @@ func draw(h):
 	for i in 8:
 		var r=row(i)
 		var p=r.position
-		h.panel(r,h.GOLD if i==g.pack.cursor else Color("345362"))
+		h.panel(r,h.GOLD if i==g.pack.cursor else Color("193647"))
 		h.panel(r.grow(-3),Color("244454") if i==g.pack.cursor else Color("132e3e"))
 		if i<4:
 			var locked=i>0 and !s.loot
-			h.panel(Rect2(p+Vector2(14,14),Vector2(7,45)),Color(c.COLORS[i]))
-			h.label_at(p+Vector2(34,32),c.NAMES[i],22)
-			h.label_at(p+Vector2(34,56),DESC[i]+("   •   %d dano"%c.power(i) if i else ""),17,h.MINT)
+			g.pack.Art.gear(h,i,p+Vector2(36,36),22)
+			h.label_at(p+Vector2(76,32),c.NAMES[i],22)
+			h.label_at(p+Vector2(76,56),DESC[i]+("   •   %d dano"%c.power(i) if i else ""),17,h.MINT)
 			h.label_at(p+Vector2(393,44),"No baú" if locked else (("Retirar" if i else "Em uso") if s.gear==i else "Equipar"),18,h.GOLD,true)
 		else:
 			var a=i-4
 			h.label_at(p+Vector2(20,45),ATTR[a]+"   %d"%s.skills[a],22)
 			h.label_at(p+Vector2(210,45),BONUS[a],18,h.MINT)
-			h.label_at(p+Vector2(421,46),"+",28,h.GOLD if s.points else Color("78949e"),true)
+			h.draw_circle(p+Vector2(421,37),22,h.GOLD if s.points else Color("254453"))
+			h.label_at(p+Vector2(421,46),"+",28,h.INK if s.points else Color("78949e"),true)
 	h.label_at(Vector2(510,581),"Abra o baú junto ao ponto inicial para liberar os equipamentos." if !s.loot else "Selecione um equipamento ou aplique 1 ponto no atributo escolhido.",19,h.MINT,true)
 	h.draw_set_transform(Vector2.ZERO)

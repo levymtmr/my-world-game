@@ -15,10 +15,20 @@ func _ready():
 	reply.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reply.add_theme_font_size_override("normal_font_size",21)
 	reply.scroll_following = true
+	reply.add_theme_constant_override("paragraph_separation",5)
 	reply.add_theme_constant_override("line_separation",4)
 	reply.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(entry)
 	entry.placeholder_text = "Escreva para Lia…"
+	for state in ["normal","focus"]:
+		var field=StyleBoxFlat.new()
+		field.bg_color=Color("182f40")
+		field.border_color=Color("74dac6") if state=="focus" else Color("355260")
+		field.set_border_width_all(2)
+		field.set_corner_radius_all(15)
+		field.content_margin_left=16
+		field.content_margin_right=16
+		entry.add_theme_stylebox_override(state,field)
 	entry.max_length = 180
 	entry.add_theme_font_size_override("font_size",21)
 	entry.text_submitted.connect(send)
@@ -26,7 +36,7 @@ func _ready():
 	entry.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
 
 func _process(_dt):
-	prompt = Rect2(hud.s.x*.5-145, hud.s.y-219,290,65)
+	prompt = Rect2(hud.s.x*.5-131, hud.s.y-211,262,62)
 	if !visible: return
 	if shop.active:
 		position=(hud.s-Vector2(1000,602))*.5
@@ -34,7 +44,7 @@ func _process(_dt):
 		return
 	var keyboard = DisplayServer.virtual_keyboard_get_height()/get_viewport().get_final_transform().get_scale().y if OS.has_feature("mobile") else 0.0
 	height = clampf(hud.s.y-keyboard-22,155,322)
-	position = Vector2(hud.s.x*.5-450,maxf(4,hud.s.y-height-12-keyboard))
+	position = Vector2(hud.s.x*.5-450,maxf(4,hud.s.y-height-24-keyboard))
 	reply.position = Vector2(24,55)
 	reply.size = Vector2(852,height-145)
 	entry.position = Vector2(24,height-72)
@@ -56,6 +66,7 @@ func open():
 	g.combat.hand.hide()
 	g.outline.hide()
 	for person in g.people: person.marker.hide()
+	if g.combat.chest_label: g.combat.chest_label.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show()
 	if npc.state.history.is_empty():
@@ -73,6 +84,7 @@ func close():
 	entry.release_focus()
 	if OS.has_feature("mobile"): DisplayServer.virtual_keyboard_hide()
 	var g = hud.game
+	if g.combat.chest_label: g.combat.chest_label.show()
 	g.player.rotation.y = saved_angles.x
 	g.cam.rotation.x = saved_angles.y
 	g.pick.show()
@@ -122,7 +134,7 @@ func handle(e):
 		shop.handle(self,e)
 		return
 	if npc.who in ["Marck","Maria"]:
-		if (e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed) and shop.TAB.has_point(e.position-position) or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y:
+		if (e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed) and shop.TAB.has_point(e.position-position) or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y or e is InputEventKey and e.pressed and e.keycode==KEY_TAB:
 			shop.open(self)
 			return
 	var scroll = reply.get_v_scroll_bar()
@@ -156,9 +168,10 @@ func _draw():
 	var state = hud.game.guide.state
 	var title = state.village if state.village!="" else "Vale sem nome"
 	if npc.who in ["Marck","Maria"]:
-		text_at(Vector2(716,34),"Loja • Y",19,hud.MINT,true)
-	else: text_at(Vector2(500,34),title+"   /   %d habitantes"%(hud.game.people.size()+1+hud.game.village.data.guards),17,Color("c2d4df"),true)
-	text_at(Vector2(842,34),"Fechar",19,hud.GOLD,true)
+		text_at(Vector2(716,34),hud.hint("Loja","Y","Tab"),19,hud.MINT,true)
+	else: text_at(Vector2(500,34),hud.fit_title(title,225)+"   /   %d habitantes"%(hud.game.people.size()+1+hud.game.village.data.guards),17,Color("c2d4df"),true)
+	hud_panel(Rect2(794,6,96,36),Color("233c4e"))
+	text_at(Vector2(842,31),"Fechar",19,hud.GOLD,true)
 	draw_line(Vector2(24,46),Vector2(876,46),Color("355260"),1)
 	hud_panel(Rect2(738,height-72,138,56),hud.MINT)
 	text_at(Vector2(807,height-37),"Enviar",20,hud.INK,true)

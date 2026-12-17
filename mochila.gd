@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Art=preload("res://icones.gd")
-const OPEN = Rect2(62,136,214,62)
+const OPEN = Rect2(342,22,82,76)
 const CLOSE = Rect2(862,26,126,54)
 const USE = Rect2(648,297,340,62)
 const STORE = Rect2(648,372,164,58)
@@ -185,7 +185,7 @@ func draw(h):
 	h.label_at(Vector2(32,62),"Mochila",37)
 	h.label_at(Vector2(228,60),"Jogo pausado",19,h.MINT)
 	action(h,CLOSE,"Fechar",slate)
-	action(h,MAKE,"Itens" if workshop else "Fabricar • C / Start",slate)
+	action(h,MAKE,"Itens" if workshop else h.hint("Fabricar","Start","C"),slate)
 	if workshop:
 		draw_recipes(h)
 		return
@@ -239,8 +239,8 @@ func draw(h):
 		h.label_at(Vector2(602,545),"Alimentação   %d / 100"%roundi(g.food),21,h.MINT)
 	h.draw_set_transform(Vector2.ZERO)
 	var hint="Reservados ficam protegidos de trocas, obras e consumo."
-	if !Input.get_connected_joypads().is_empty(): hint="Direcional  escolher     A  usar     X  reservar     Y  liberar     LB / RB  mover     B  fechar"
-	elif !OS.has_feature("mobile"): hint="Setas  escolher     Enter  usar     R  reservar     L  liberar     Q / E  mover     Esc  fechar"
+	if h.pad_mode and !h.touch_mode: hint="Direcional  escolher     A  usar     X  reservar     Y  liberar     LB / RB  mover     B  fechar"
+	elif !h.touch_mode: hint="Setas  escolher     Enter  usar     R  reservar     L  liberar     Q / E  mover     Esc  fechar"
 	h.label_at(Vector2(h.s.x*.5,h.s.y*.5+338),hint,18,Color.WHITE,true)
 
 const MAKE=Rect2(588,26,254,54)

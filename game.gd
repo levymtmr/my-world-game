@@ -261,7 +261,7 @@ func menu(open):
 	hud.chat.close()
 	pack.active=false
 	playing = !open
-	if !open and !combat.stats.loot and time<15: tell("Baú inicial à direita • Mire e use Y ou F")
+	if !open and !combat.stats.loot and time<15: tell(hud.hint("Baú à direita · Mire para abrir","Y","F"))
 	if open: vista.make_current()
 	else: cam.make_current()
 	if open:
@@ -369,6 +369,7 @@ func stick(axis):
 
 func _input(e):
 	if switching or sleeping.active: return
+	hud.device_input(e)
 	if playing and death_time>0:
 		if death_time>=1.4 and ((e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and hud.revive_button().has_point(e.position) or e is InputEventKey and e.pressed and e.keycode==KEY_ENTER or e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_A): revive()
 		return

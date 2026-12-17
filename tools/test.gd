@@ -9,7 +9,9 @@ func run():
 	await process_frame
 	await process_frame
 	var render = DisplayServer.get_name()!="headless"
+	game.hud.touch_mode=true
 	if render:
+		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://dist/menu.png")
 	var video=InputEventJoypadButton.new()
@@ -18,6 +20,15 @@ func run():
 	for mode in [1,2,0]:
 		game._input(video)
 		assert(game.quality==mode and is_equal_approx(root.scaling_3d_scale,game.SCALES[mode]))
+	assert(game.hud.pad_mode and !game.hud.touch_mode)
+	var finger=InputEventScreenTouch.new()
+	finger.pressed=true
+	game.hud.device_input(finger)
+	assert(game.hud.touch_mode and !game.hud.pad_mode)
+	for a in game.hud.buttons:
+		for other in game.hud.buttons:
+			if a!=other:
+				assert(game.hud.buttons[a].distance_to(game.hud.buttons[other])>game.hud.overlay.RADIUS[a]+game.hud.overlay.RADIUS[other]+12)
 	game.menu(false)
 	for i in 15: await physics_frame
 	assert(game.player.is_on_floor())
@@ -290,6 +301,7 @@ func run():
 	assert(game.hp<hp)
 	game.guide.quest=2
 	if render:
+		game.hud.device_input(finger)
 		cycle.enemies[0].position=game.player.position+Vector3(0,1.45,-3.1)
 		cycle.enemies[2].position=game.player.position+Vector3(-1.8,1.35,-3.2)
 		await RenderingServer.frame_post_draw

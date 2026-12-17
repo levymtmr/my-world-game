@@ -58,7 +58,7 @@ func tick(dt):
 		dark=night
 		next_wave=0
 		if dark:
-			game.tell("Anoiteceu • Clarão com B ou Q")
+			game.tell(game.hud.hint("Anoiteceu · Use Clarão","B","Q"))
 		else:
 			disperse(true)
 			game.tell("Amanheceu • As sombras se foram")

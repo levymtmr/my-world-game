@@ -1,7 +1,7 @@
-## A vila em movimento
+## Mais espaço para explorar
 
-Veja a serra cortar madeira, as engrenagens da oficina girarem e o vapor subir da cozinha. As casas ocupadas acendem as janelas à noite.
+Toque no nível ou nas barras de vida e alimentação para abrir a ficha. A mochila e a troca de equipamento ficam ao lado.
 
-O cenário usa 100% de resolução com suavização de bordas. No menu, alterne para 90% ou 75% para reduzir a carga gráfica.
+O menu e os comandos têm um novo visual. Os atalhos acompanham o uso de toque, teclado e controle.
 
-Pulo e ataque aceitam comandos um pouco antes da hora. A mineração solta fragmentos e a coleta mostra a quantidade recebida.
+A barra rápida ficou mais compacta e os botões de ação ganharam ícones e áreas de toque separadas.

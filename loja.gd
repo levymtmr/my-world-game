@@ -131,7 +131,7 @@ func draw(c):
 	c.text_at(Vector2(32,55),"Oficina de Marck" if offers.size()>1 else "Mercado de Maria",33,h.MINT,false)
 	c.text_at(Vector2(32,94),"Na mochila     %d troncos     •     %d pedras     •     %d frutos"%[g.bag[3],g.bag[2],g.bag[6]],19,Color.WHITE,false)
 	button(c,CLOSE,"Fechar",SLATE)
-	if offers.size()>4: button(c,PAGE,"Obras  %d / 2   •   Trocar  RB"%(1+selected/4),SLATE)
+	if offers.size()>4: button(c,PAGE,h.hint("Obras  %d / 2   ·   Trocar"%(1+selected/4),"RB","Tab"),SLATE)
 	for i in range(selected/4*4,mini(offers.size(),selected/4*4+4)):
 		var title=offers[i]
 		var r=card(i)
@@ -161,9 +161,9 @@ func draw(c):
 	var text=note if note!="" else "Escolha uma oferta. Os materiais só serão descontados após a confirmação."
 	c.text_at(Vector2(32,474),text,18,h.GOLD if confirming else h.MINT,false)
 	button(c,CHAT,"Cancelar" if confirming else "Conversar",SLATE)
-	if offers.size()>1: button(c,Rect2(270,512,300,62),"Retirar madeira (%d)  Y"%g.village.data.logs,SLATE)
+	if offers.size()>1: button(c,Rect2(270,512,300,62),h.hint("Retirar madeira (%d)"%g.village.data.logs,"Y","R"),SLATE)
 	button(c,BUY,action(g),h.GOLD if confirming else h.MINT)
-	c.text_at(Vector2(500,635),"Direcional  escolher     A / Enter  selecionar     X / C  conversar     B / Esc  voltar",17,Color.WHITE,true)
+	if !h.touch_mode: c.text_at(Vector2(500,635),"Direcional   escolher     A   selecionar     X   conversar     B   voltar" if h.pad_mode else "Setas   escolher     Enter   selecionar     C   conversar     Esc   voltar",17,Color.WHITE,true)
 
 func button(c,r,t,col):
 	c.hud_panel(r,col)

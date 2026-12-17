@@ -6,6 +6,7 @@ const DELAY=[0,.43,.52,.94]
 var stats={"level":1,"xp":0,"points":0,"skills":[0,0,0,0],"loot":false,"gear":0,"kills":0,"chest":Vector3i.ZERO}
 var game
 var chest
+var chest_label: Label3D
 var lid
 var hand=Node3D.new()
 var models=[]
@@ -88,6 +89,7 @@ func make_chest():
 		game.box(lid,Vector3(x,.11,.36),Vector3(.10,.24,.8),"ffbe46")
 	game.box(chest,Vector3(0,.51,.39),Vector3(.17,.19,.06),"ffcd4f")
 	var label=Label3D.new()
+	chest_label=label
 	label.text="Baú inicial"
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size=35

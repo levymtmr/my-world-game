@@ -93,11 +93,11 @@ Mire no topo de um bloco de chão, abra a mochila e escolha Fabricar (C ou Start
 
 ## Combate e ficha • 0.6.0
 
-O baú inicial libera os três equipamentos de uma vez. Mire nele e toque em Abrir baú, use Y ou F. Toque no nome do equipamento, pressione ↑ no direcional ou R para alternar. A picareta volta à mineração. Os demais itens substituem Minerar por Atacar, com RT ou clique esquerdo. Cada toque ou aperto inicia um ataque quando a recarga termina.
+O baú inicial libera os três equipamentos de uma vez. Mire nele e toque em Abrir baú, use Y ou F. Toque em Trocar, pressione ↑ no direcional ou R para alternar. A picareta volta à mineração. Os demais itens substituem Minerar por Atacar, com RT ou clique esquerdo. Cada toque ou aperto inicia um ataque quando a recarga termina.
 
 A espada acerta um arco frontal, o arco dispara flechas ilimitadas e o cajado lança uma bola de fogo que afeta as sombras próximas do impacto. A luz da praça e o clarão continuam disponíveis. Dispersar uma sombra com o clarão não dá XP.
 
-Abra Ficha pelo HUD, ↓ no direcional ou P. Use o direcional e A, as setas e Enter ou toque na linha desejada. A ficha pausa o jogo. Cada sombra alada derrotada rende 25 XP e cada vulto rende 40 XP. O primeiro nível exige 60 XP e cada próximo exige mais 30. A cada nível, distribua três pontos livremente. Cada ponto dá +15 de vida máxima, +5 de dano de espada, +4 de dano de arco ou +7 de dano de magia. A distribuição é permanente na campanha.
+Para abrir a ficha, toque no nível ou nas barras de vida e alimentação, pressione ↓ no controle ou P no teclado. Use o direcional e A, as setas e Enter ou toque na linha desejada. A ficha pausa o jogo. Cada sombra alada derrotada rende 25 XP e cada vulto rende 40 XP. O primeiro nível exige 60 XP e cada próximo exige mais 30. A cada nível, distribua três pontos livremente. Cada ponto dá +15 de vida máxima, +5 de dano de espada, +4 de dano de arco ou +7 de dano de magia. A distribuição é permanente na campanha.
 
 ## Vida na vila e nova mochila • 0.8.0
 
@@ -140,3 +140,9 @@ No menu, toque em 3D ou pressione V no teclado ou Y no controle. A opção de 10
 A roda da serraria gira devagar durante a produção de troncos. Com um operador no posto e troncos disponíveis, a lâmina entra em ação e solta serragem. A cozinha solta vapor ao cozinhar, a oficina gira as engrenagens ao pesquisar e a enfermaria sinaliza os atendimentos. Janelas e chaminés indicam casas ocupadas. A balança acompanha o expediente do mercado e as bandeiras indicam as atividades do quartel e da cabana. A faixa vermelha indica uma obra inativa e o losango dourado indica um reforço.
 
 O jogo registra pulos até 120 ms antes de tocar o chão e aceita um salto por até 85 ms após sair de uma borda. Uma solicitação de ataque nos últimos 130 ms de recarga fica reservada até o fim do intervalo. A mineração e a colocação soltam fragmentos. Coletas próximas do mesmo recurso aparecem agrupadas na tela.
+
+## Interface móvel • 0.12.0
+
+O anel em torno do nível mostra a experiência. O sinal de mais indica pontos disponíveis. Toque nesse painel para abrir a ficha. Os botões ao lado abrem a mochila e alternam o equipamento. Vila fica junto ao relógio após a fundação. O botão de pausa fica no canto superior direito.
+
+Ao usar o controle físico, os comandos virtuais dão lugar às dicas de controle. Toque na tela para recuperar os botões virtuais. As áreas de toque de pular, comer, colocar, minerar ou atacar e usar clarão são independentes. A barra rápida aceita seleção direta.

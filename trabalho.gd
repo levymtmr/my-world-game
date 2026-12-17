@@ -230,7 +230,7 @@ func draw(h):
 	h.panel(Rect2(0,0,1020,610),Color("0d2432"),22)
 	h.label_at(Vector2(34,63),"Equipe da vila",34,h.GOLD)
 	h.panel(BACK,Color("294656"))
-	h.label_at(BACK.get_center()+Vector2(0,7),"Voltar  B",20,Color.WHITE,true)
+	h.label_at(BACK.get_center()+Vector2(0,7),h.hint("Voltar","B","Esc"),20,Color.WHITE,true)
 	h.panel(Rect2(34,91,946,46),Color("18394a"))
 	h.label_at(Vector2(56,122),"Troncos  %d          Tábuas  %d          Carne  %d          Refeições  %d          Frutos  %d"%[data.logs,data.boards,data.meat,data.meals,game.guide.state.stock],20,h.MINT)
 	for i in game.people.size():
@@ -247,5 +247,5 @@ func draw(h):
 	h.label_at(Vector2(34,489),"Por ciclo    •    Carne  +%d    •    Tábuas  +%d    •    Refeições  +%d"%[2 if town.count_active("Cabana") else 1,2 if data.tech>=1 else 1,3 if data.tech>=2 else 2],19)
 	var study=["Corte preciso • 2 tábuas por tronco","Conservas • 3 refeições por carne","Corte preciso e Conservas concluídos"][data.tech]
 	h.label_at(Vector2(34,528),"Oficina   •   "+study+("   (%d / 60 s)"%int(data.study) if data.tech<2 else ""),19,h.MINT)
-	h.label_at(Vector2(34,576),note if note else "Toque na função ou use o direcional e A. O trabalho pausa à noite.",19,h.GOLD)
+	h.label_at(Vector2(34,576),note if note else h.hint("Escolha uma função. O trabalho pausa à noite.","A","Enter"),19,h.GOLD)
 	h.draw_set_transform(Vector2.ZERO)

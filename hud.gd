@@ -1,9 +1,31 @@
 extends Node2D
 
-const INK = Color("102635ed")
-const GOLD = Color("ffcc65")
-const MINT = Color("75f1cc")
+const INK = Color("0c1e2cf5")
+const GOLD = Color("ffd07a")
+const MINT = Color("7ce5cb")
 const NAMES = ["","Terra","Pedra","Tronco","Folhas","Âmbar","Fruto"]
+var touch_mode=OS.has_feature("mobile") or OS.has_feature("editor")
+var pad_mode=false
+var overlay=preload("res://painel.gd").new()
+
+func device_input(e):
+	if e is InputEventScreenTouch and e.pressed:
+		touch_mode=true
+		pad_mode=false
+	elif e is InputEventJoypadButton and e.pressed or e is InputEventJoypadMotion and absf(e.axis_value)>.65 and e.axis<=JOY_AXIS_RIGHT_Y:
+		pad_mode=true
+		touch_mode=!fingers.is_empty()
+	elif (e is InputEventKey or e is InputEventMouseButton) and e.pressed:
+		pad_mode=false
+		touch_mode=!fingers.is_empty()
+
+func hint(title,pad,key):
+	if touch_mode: return title
+	return title+"  ·  "+(pad if pad_mode else key)
+
+func pause_rect():
+	return Rect2(s.x-127,26,72,68)
+
 var chat = preload("res://conversa.gd").new()
 var game
 var motion = Vector2.ZERO
@@ -56,6 +78,7 @@ func flip(delta):
 
 
 func _ready():
+	overlay.h=self
 	add_child(changelog)
 	changelog.add_theme_font_size_override("normal_font_size",20)
 	changelog.add_theme_constant_override("line_separation",3)
@@ -77,11 +100,11 @@ func _ready():
 
 func layout():
 	s = get_viewport_rect().size
-	joy = Vector2(174,s.y-160)
-	buttons = {"Clarão":Vector2(s.x-260,s.y-386),"Minerar":Vector2(s.x-138,s.y-147),"Pular":Vector2(s.x-118,s.y-298),"Colocar":Vector2(s.x-280,s.y-108),"Comer":Vector2(s.x-270,s.y-247)}
+	joy = Vector2(164,s.y-150)
+	buttons = {"Clarão":Vector2(s.x-216,s.y-354),"Minerar":Vector2(s.x-130,s.y-138),"Pular":Vector2(s.x-110,s.y-265),"Colocar":Vector2(s.x-259,s.y-95),"Comer":Vector2(s.x-254,s.y-220)}
 	layout_menu()
 	slots.clear()
-	for i in 5: slots.append(Rect2(s.x*.5-205+i*84,s.y-102,76,76))
+	for i in 5: slots.append(Rect2(s.x*.5-195+i*79.5,s.y-101,72,72))
 
 func reset():
 	fingers.clear()
@@ -104,10 +127,10 @@ func layout_menu():
 	if screen=="home":
 		choices=["Nova campanha","Minhas campanhas","Atualizar","Sair"]
 		if game.started: choices.push_front("Continuar")
-		for i in choices.size(): menu_rects.append(Rect2(96,y-86+i*69,400,58))
-		changelog.position=Vector2(596,y-181)
-		changelog.size=Vector2(s.x-688,329)
-		for i in 2: menu_rects.append(Rect2(594+i*178,y+219,166,58))
+		for i in choices.size(): menu_rects.append(Rect2(96,y-112+i*66,368,56))
+		changelog.position=Vector2(s.x-650,y-148)
+		changelog.size=Vector2(540,295)
+		for i in 2: menu_rects.append(Rect2(s.x-650+i*160,y+203,148,55))
 	elif screen=="list":
 		for i in mini(4,rows.size()-page*4):
 			menu_rects.append(Rect2(s.x*.5-372,y-196+i*99,572,88))
@@ -172,10 +195,10 @@ func submit():
 	show_list()
 
 func video_button():
-	return Rect2(275,s.y*.5-296,221,53)
+	return Rect2(96,s.y*.5+237,170,56)
 
 func music_button():
-	return Rect2(226,s.y*.5+255,270,48)
+	return Rect2(276,s.y*.5+237,188,56)
 
 func menu_input(e):
 	if screen=="home":
@@ -263,8 +286,15 @@ func activate(i):
 
 func menu_button(i,title,enabled=true):
 	var r=menu_rects[i]
+	if screen=="home" and i<choices.size():
+		var chosen=selected==i
+		var tint=INK if chosen else Color("edf5f6")
+		panel(r,GOLD if chosen else Color("203743e0"),16)
+		label_at(r.position+Vector2(24,36),title,22,tint)
+		overlay.stroke(r.end-Vector2(30,28),[[-5,-7],[2,0],[-5,7]],tint if chosen else Color("87a3af"),2)
+		return
 	panel(r,GOLD if selected==i and enabled else Color("284655"))
-	var color=INK if selected==i else Color.WHITE
+	var color=INK if selected==i and enabled else Color.WHITE
 	label_at(r.get_center()+Vector2(0,8),title,22,color if enabled else Color("8ca3ad"),true)
 
 func fit_title(value,width):
@@ -305,23 +335,29 @@ func draw_menu():
 		menu_button(footer+2,"Próxima",(page+1)*4<rows.size())
 		if status: label_at(Vector2(x,y-207),status,17,GOLD,true)
 	else:
-		panel(Rect2(56,y-310,480,620),INK,28)
-		label_at(Vector2(96,y-251),"VALE  DE",26,MINT)
-		label_at(Vector2(91,y-173),"ÂMBAR",78,GOLD)
-		label_at(Vector2(96,y-119),fit_title(game.campaign_title,395) if game.started else "Funde seu povoado com Lia",22)
+		panel(Rect2(62,y-317,436,634),Color("0b1d2df2"),32)
+		var emblem=Vector2(140,y-222)
+		draw_circle(emblem,46,Color("1c3e49"))
+		draw_circle(emblem+Vector2(12,-12),13,GOLD)
+		draw_colored_polygon([emblem+Vector2(-34,17),emblem+Vector2(-8,-19),emblem+Vector2(22,17)],MINT)
+		draw_colored_polygon([emblem+Vector2(-6,17),emblem+Vector2(16,-9),emblem+Vector2(34,17)],Color("45ac9a"))
+		overlay.stroke(emblem,[[-24,24],[23,24]],GOLD,3)
+		label_at(Vector2(207,y-243),"V A L E   D E",19,MINT)
+		label_at(Vector2(203,y-184),"ÂMBAR",58,GOLD)
+		label_at(Vector2(98,y-140),fit_title(game.campaign_title,350) if game.started else "Funde seu povoado com Lia",19,Color("c5d7df"))
 		for i in choices.size(): menu_button(i,choices[i])
-		label_at(Vector2(96,y+286),"v"+ProjectSettings.get_setting("application/config/version"),17,MINT)
-		panel(video_button(),Color("284655"))
-		label_at(video_button().get_center()+Vector2(0,7),"3D  %d%%   •   Y / V"%roundi(game.SCALES[game.quality]*100),19,MINT,true)
-		panel(music_button(),Color("284655"))
-		label_at(music_button().get_center()+Vector2(0,7),("Música ligada" if game.music.playing else "Música desligada")+"  •  X / M",18,MINT,true)
-		panel(Rect2(560,y-310,s.x-616,620),INK,28)
-		label_at(Vector2(596,y-256),"NOVIDADES    •    v"+history[issue][0],21,MINT)
-		label_at(Vector2(596,y-207),fit_title(history[issue][1],s.x-700),24,GOLD)
-		label_at(Vector2(596,y+188),status if status else "LB / RB    •    Histórico de versões",18,MINT)
+		for r in [video_button(),music_button()]: panel(r,Color("162e3c"))
+		label_at(video_button().get_center()+Vector2(0,7),hint("3D  %d%%"%roundi(game.SCALES[game.quality]*100),"Y","V"),18,MINT,true)
+		label_at(music_button().get_center()+Vector2(0,7),hint("Música "+("ligada" if game.music.playing else "desligada"),"X","M"),16,MINT,true)
+		var left=s.x-650
+		panel(Rect2(left-36,y-285,624,570),Color("0c1e2eeb"),28)
+		label_at(Vector2(left,y-232),"NOVIDADES    /    v"+history[issue][0],18,MINT)
+		label_at(Vector2(left,y-181),fit_title(history[issue][1],482),27,Color.WHITE)
+		draw_line(Vector2(left,y+155),Vector2(left+545,y+155),Color("3b5361"),1)
+		label_at(Vector2(left,y+185),status if status else "Instalada  ·  v"+ProjectSettings.get_setting("application/config/version"),17,GOLD if status else Color("b8ced7"))
 		menu_button(choices.size(),"Mais nova")
 		menu_button(choices.size()+1,"Mais antiga")
-		label_at(Vector2(s.x-164,y+256),"%d / %d"%[issue+1,history.size()],18)
+		label_at(Vector2(left+460,y+238),"%d / %d"%[issue+1,history.size()],18)
 
 func touch(e):
 	if e is InputEventScreenDrag:
@@ -334,7 +370,7 @@ func touch(e):
 		fingers.erase(e.index)
 		mining = fingers.values().has("mine")
 		return
-	if e.position.x>s.x-150 and e.position.y<120:
+	if pause_rect().has_point(e.position):
 		game.menu(true)
 		return
 	for i in 5:
@@ -343,7 +379,7 @@ func touch(e):
 			return
 	for key in buttons:
 		if key=="Clarão" and !game.cycle.dark: continue
-		if e.position.distance_to(buttons[key])<65:
+		if e.position.distance_to(buttons[key])<overlay.RADIUS[key]+6:
 			pulse(key)
 			match key:
 				"Minerar":
@@ -357,7 +393,7 @@ func touch(e):
 				"Comer": game.eat()
 				"Clarão": game.cycle.pending=true
 			return
-	if e.position.x<s.x*.36 and e.position.y>s.y*.45:
+	if e.position.x<s.x*.33 and e.position.y>s.y*.46 and !fingers.values().has("move"):
 		fingers[e.index] = "move"
 		motion = ((e.position-joy)/74).limit_length()
 	else: fingers[e.index] = "look"
@@ -398,7 +434,7 @@ func _draw():
 		if game.death_time>=1.4:
 			label_at(s*.5+Vector2(0,28),"Seus itens e sua experiência estão a salvo.",23,Color.WHITE,true)
 			panel(revive_button(),GOLD)
-			label_at(revive_button().get_center()+Vector2(0,8),"Voltar ao vale  •  A / Enter",24,INK,true)
+			label_at(revive_button().get_center()+Vector2(0,8),hint("Voltar ao vale","A","Enter"),24,INK,true)
 		return
 	if game.plan.active:
 		game.plan.draw(self)
@@ -424,43 +460,13 @@ func _draw():
 		var point=game.cam.unproject_position(pos)-Vector2(43,0)
 		panel(Rect2(point,Vector2(86,9)),INK,4)
 		panel(Rect2(point,Vector2(86.0*mob.get_meta("hp")/mob.get_meta("max_hp"),9)),Color("ff7669"),4)
-	panel(game.pack.profile.OPEN,INK)
-	label_at(game.pack.profile.OPEN.get_center()+Vector2(0,7),"Ficha • Nv. %d  +%d"%[c.stats.level,c.stats.points],20,GOLD,true)
-	if c.stats.loot:
-		panel(game.pack.profile.SWAP,INK)
-		label_at(game.pack.profile.SWAP.get_center()+Vector2(0,7),c.NAMES[c.stats.gear]+"  ↻",19,MINT,true)
-	panel(game.pack.OPEN,INK)
-	label_at(game.pack.OPEN.get_center()+Vector2(0,7),"Mochila  •  I / View",20,MINT,true)
-	if game.shelter.focus or game.speaker!=null:
-		panel(chat.prompt,INK)
-		label_at(chat.prompt.get_center()+Vector2(0,8),(game.shelter.prompt() if game.shelter.focus else "Falar com "+game.speaker.who)+"   •   Y / F",22,MINT,true)
-	panel(Rect2(62,34,298,90),INK)
-	for i in 2:
-		var y = 57+i*40
-		label_at(Vector2(80,y+6),["Vida","Fome"][i],18)
-		panel(Rect2(150,y-7,188,14),Color("385262"),6)
-		var value = game.food if i else game.hp*100.0/c.max_hp()
-		if value>0: panel(Rect2(150,y-7,1.88*value,14),GOLD if i else Color("ff7869"),6)
-	panel(Rect2(s.x*.5-98,34,196,48),INK)
-	var realm = game.guide.state
-	label_at(Vector2(s.x*.5,66),"Frutos %d  •  Pratos %d"%[realm.stock,game.village.data.meals] if realm.village!="" else "Fale com Lia",17,GOLD,true)
-	panel(Rect2(s.x-404,34,248,48),INK)
-	label_at(Vector2(s.x-280,66),game.cycle.clock_text,19,MINT,true)
-	if game.cycle.dark:
-		label_at(Vector2(s.x-280,139),"Ao relento   %d"%game.residents.unprotected(),18,GOLD,true)
-	if game.cycle.dark and game.cycle.protected_here():
-		label_at(Vector2(s.x-280,111),"Luz de Lia",18,GOLD,true)
-	if realm.village!="":
-		var button=game.plan.map_button()
-		panel(button,INK)
-		label_at(button.get_center()+Vector2(0,7),"Vila  •  M / ←",20,MINT,true)
-	panel(Rect2(s.x-132,32,72,72),INK)
-	for x in [s.x-108,s.x-91]: draw_rect(Rect2(x,53,8,30),Color.WHITE)
+	overlay.status(game,c)
+	var realm=game.guide.state
 	var mid = s*.5
 	for axis in [Vector2.RIGHT,Vector2.UP]:
 		draw_line(mid-axis*10,mid+axis*10,INK,5)
 		draw_line(mid-axis*10,mid+axis*10,Color.WHITE,2)
-	if loot_time>0:
+	if loot_time>0 and c.hurt<=0:
 		var p=mid+Vector2(0,74-14*(1-loot_time/1.1))
 		panel(Rect2(p-Vector2(86,22),Vector2(172,44)),INK)
 		game.pack.icon(self,loot_item,p-Vector2(62,0),14)
@@ -469,33 +475,14 @@ func _draw():
 	if realm.village!="" and !game.village.data.family and game.timer<=0:
 		var ready = game.bag[3]>=4 and game.bag[2]>=2 and game.bag[6]+realm.stock>=3
 		var note = "Família • Troncos %d/4   Pedra %d/2   Frutos %d/3"%[mini(4,game.bag[3]),mini(2,game.bag[2]),mini(3,game.bag[6]+realm.stock)]
-		panel(Rect2(mid.x-238,88,476,40),INK)
-		label_at(Vector2(mid.x,115),"Fale com Lia • receber família" if ready else note,19,MINT,true)
+		panel(Rect2(mid.x-238,105,476,40),INK)
+		label_at(Vector2(mid.x,132),"Fale com Lia • receber família" if ready else note,19,MINT,true)
+	if game.timer<=0 and realm.village=="":
+		panel(Rect2(mid.x-95,32,190,44),INK,22)
+		label_at(Vector2(mid.x,61),"Encontre Lia",18,GOLD,true)
 	if game.timer>0:
 		var width=ThemeDB.fallback_font.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+40
-		panel(Rect2(mid.x-width*.5,90,width,46),INK,15)
-		label_at(Vector2(mid.x,121),game.message,21,GOLD,true)
-	for i in 5:
-		var r = slots[i]
-		panel(r,GOLD if game.slot==game.bar[i] else INK)
-		panel(r.grow(-5),INK,10)
-		game.pack.icon(self,game.bar[i],r.position+Vector2(32,29),20)
-		label_at(r.position+Vector2(49,63),str(game.bag[game.bar[i]]),19,Color.WHITE,true)
-	panel(Rect2(mid.x-65,s.y-143,130,35),INK,10)
-	label_at(Vector2(mid.x,s.y-118),NAMES[game.slot],19,Color.WHITE,true)
-	if OS.has_feature("mobile") or !fingers.is_empty() or OS.has_feature("editor"):
-		draw_circle(joy,101,Color("10263577"))
-		draw_arc(joy,100,0,TAU,64,Color("ffffff88"),3)
-		draw_circle(joy+motion*64,41,Color("e6fffccd"))
-		for key in buttons:
-			if key=="Clarão" and !game.cycle.dark: continue
-			var pos = buttons[key]
-			var radius = 63 if key=="Minerar" else 55
-			var strength=pulses.get(key,0.0)/.18
-			radius-=int(strength*6)
-			draw_circle(pos,radius,Color("102635b0").lerp(Color("267c79ed"),strength))
-			if strength>0: draw_arc(pos,radius+12*(1-strength),0,TAU,48,Color(MINT,strength),3)
-			draw_arc(pos,radius,0,TAU,64,GOLD if key=="Minerar" else Color("ffffff99"),3)
-			var caption=str(ceili(game.cycle.cooldown))+" s" if key=="Clarão" and game.cycle.cooldown>0 else key
-			if key=="Minerar" and c.stats.gear: caption="Atacar"
-			label_at(pos+Vector2(0,6),caption+(" %d"%game.bag[6] if key=="Comer" else ""),19,Color.WHITE,true)
+		panel(Rect2(mid.x-width*.5,108,width,46),INK,15)
+		label_at(Vector2(mid.x,139),game.message,21,GOLD,true)
+	overlay.toolbar(game)
+	overlay.controls(game,c)

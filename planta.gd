@@ -1,10 +1,10 @@
 extends Camera3D
 
 var game
-const MAP_BUTTON=Rect2(0,0,172,56)
+const MAP_BUTTON=Rect2(0,0,76,68)
 
 func map_button():
-	return Rect2(Vector2(game.hud.s.x-234,155),MAP_BUTTON.size)
+	return Rect2(Vector2(game.hud.s.x-424,26),MAP_BUTTON.size)
 
 var town
 var active=false
@@ -179,7 +179,7 @@ func draw(h):
 	layout()
 	if title=="":
 		h.panel(team_button(),h.GOLD)
-		h.label_at(team_button().get_center()+Vector2(0,7),"Equipe   RB / T",21,h.INK,true)
+		h.label_at(team_button().get_center()+Vector2(0,7),h.hint("Equipe","RB","T"),21,h.INK,true)
 	var s=h.s
 	var scale_px=s.y/size
 	var mid=unproject_position(Vector3(cell.x+.5,0,cell.y+.5))
@@ -213,15 +213,16 @@ func draw(h):
 	h.label_at(Vector2(65,65),header,23,h.GOLD)
 	h.label_at(Vector2(s.x*.5,65),"Vagas nas casas   %d / %d"%[town.capacity(),game.people.size()],20,h.MINT,true)
 	h.label_at(Vector2(s.x-388,65),"Mochila   %d troncos   %d pedras"%[game.bag[3],game.bag[2]],19)
-	var text=["Cancelar  B","Construir  A" if !repair_id and title!="" else "Reparar  A","Ampliar  X" if size>60 else "Mapa todo  X","Sugerir  Y" if title else "Danos  Y"]
-	if upgrade_id!="": text[1]="Reforçar  A"
+	var text=["Cancelar","Construir" if !repair_id and title!="" else "Reparar","Ampliar" if size>60 else "Mapa todo","Sugerir" if title else "Danos"]
+	if upgrade_id!="": text[1]="Reforçar"
 	for i in controls.size():
 		var r=controls[i]
 		h.panel(r,h.MINT if i==1 and valid else h.INK)
-		h.label_at(r.get_center()+Vector2(0,8),text[i],21,h.INK if i==1 and valid else Color.WHITE,true)
+		h.label_at(r.get_center()+Vector2(0,8),h.hint(text[i],["B","A","X","Y"][i],["Esc","Enter","Z","G"][i]),21,h.INK if i==1 and valid else Color.WHITE,true)
 	h.panel(Rect2(284,s.y-90,s.x-624,66),h.INK)
 	h.label_at(Vector2(s.x*.5-28,s.y-61),reason,21,color,true)
-	var help="Toque ou use as setas  •  Z ampliar  •  G sugerir" if !repair_id else "Reparo completo • 1 tronco + 1 pedra"
+	var help="Toque no terreno para selecionar" if h.touch_mode else "Use o direcional para selecionar"
+	if repair_id: help="Reparo completo • 1 tronco + 1 pedra"
 	if upgrade_id!="": help="Tábuas   %d / 3"%town.data.boards
 	if repair_id and !valid: help="Faltam materiais • 1 tronco + 1 pedra"
 	h.label_at(Vector2(s.x*.5-28,s.y-36),help,16,Color.WHITE,true)
